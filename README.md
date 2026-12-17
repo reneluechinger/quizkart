@@ -1,3 +1,14 @@
 # Quiz-Kart 3D
 
 Quiz-Rennspiel für den Unterricht. © 2026 Mario Wagner. Alle Rechte vorbehalten.
+
+## NetLite: Netzcode überarbeitet von Mini Nonen
+Seit 17. Dezember 2026 auf `main`. Diese Version enthält NetLite bereits. Es muss kein Patch mehr eingespielt werden. Details, Messwerte und der Einstiegspunkt für Claude stehen im [Übergabeprotokoll](HANDOFF-NETLITE.md).
+
+Zum lokalen Test im heruntergeladenen und entpackten Ordner vom Terminal aus:
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+[Host auf localhost öffnen](http://localhost:8080/). In einem zweiten Tab mit Raumcode und Testnamen beitreten. Für einen A/B-Vergleich einen neuen Host-Raum mit [Legacy-Paketformat](http://localhost:8080/?qknet=legacy) starten. Für iPads im Schul-WLAN die Testversion auf einem erreichbaren HTTPS-Testhost bereitstellen. Die lokale Startanleitung auf 127.0.0.1 ist nur für den gleichen Mac gedacht.

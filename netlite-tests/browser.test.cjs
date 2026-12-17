@@ -1,0 +1,216 @@
+/*
+  Run against a local checkout. Set CHROME_PATH to a Chromium executable, or
+  install @sparticuz/chromium and omit it. PeerJS transport is mocked in-page;
+  buttons, simulation, renderer, fast-path dispatch and client decoding are real.
+*/
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+const repo = path.join(__dirname, '..');
+const legacy = process.env.QK_LEGACY_HTML ? fs.readFileSync(process.env.QK_LEGACY_HTML) :
+  execFileSync('git', ['show', '0d873adfb636e0b74a696aeb119b9d50ae9cf8c6:index.html'], {cwd:repo,maxBuffer:2e6});
+const patched = fs.readFileSync(path.join(repo,'index.html'));
+const codec = fs.readFileSync(path.join(repo,'quizkart-netlite.js'));
+const mock = String.raw`
+window.netProbe={send:[],receive:[],ctl:[]};
+let i=0;
+const channels=new BroadcastChannel('qk-test');
+const connections=new Map();
+const peers=new Map();
+const peerId=()=>crypto.randomUUID();
+function wire(event){channels.postMessage(event);}
+class Emitter {
+  listeners=new Map();
+  on(e,fn){if(!this.listeners.has(e))this.listeners.set(e,[]);this.listeners.get(e).push(fn);return this;}
+  emit(e,...args){for(const f of this.listeners.get(e)||[])f(...args);}
+}
+class Link extends Emitter{
+  open=false;
+  dataChannel={bufferedAmount:0};
+  constructor(id,metadata){
+    super();this.id=id;this.metadata=metadata;connections.set(id,this);
+    this.peerConnection={createDataChannel:(name,options)=>{
+      if(new URLSearchParams(location.search).has('nofast')) throw Error('fast channel disabled in fixture');
+      const fast={
+        readyState:'connecting',bufferedAmount:0,
+        send:d=>{if(fast.readyState!=='open')throw Error('channel not open');netProbe.send.push({id,d});wire({e:'fast',id,d});},
+        close(){fast.readyState='closed';fast.onclose?.();}
+      };
+      this.fast=fast;
+      setTimeout(()=>{
+        if(fast.readyState==='connecting'){fast.readyState='open';fast.onopen?.();}
+      },60);
+      return fast;
+    }};
+  }
+  send(d){if(!this.open)throw Error('link not open'); netProbe.ctl.push({dir:'out',id:this.id,t:d?.t});wire({e:'data',id:this.id,d});}
+  close(){this.open=false;this.fast?.close();wire({e:'close',id:this.id});this.emit('close');}
+}
+window.Peer=class Peer extends Emitter {
+  constructor(id){super();this.id=typeof id==='string'?id:peerId();peers.set(this.id,this);setTimeout(()=>this.emit('open',this.id),0);}
+  connect(to,opts){
+    const id=peerId(), c=new Link(id,opts.metadata);
+    wire({e:'new',to,id,metadata:opts.metadata});return c;
+  }
+  destroy(){peers.delete(this.id);this.destroyed=true;}
+  reconnect(){}
+};
+channels.onmessage=({data:m})=>{
+  const c=connections.get(m.id);
+  if(m.e==='new'&&peers.has(m.to)){
+    const l=new Link(m.id,m.metadata);
+    peers.get(m.to).emit('connection',l);
+    l.open=true;wire({e:'open',id:m.id});l.emit('open');
+  }else if(c){
+    if(m.e==='open'){c.open=true;c.emit('open');}
+    if(m.e==='data'){netProbe.ctl.push({dir:'in',id:m.id,t:m.d?.t});c.emit('data',m.d);}
+    if(m.e==='fast'){netProbe.receive.push({id:m.id,d:m.d});c.fast?.onmessage?.({data:m.d});}
+    if(m.e==='close'){c.open=false;c.fast?.close();c.emit('close');}
+  }
+};
+`;
+const serve=http.createServer((req,res)=>{
+  const pathname=new URL(req.url,'http://localhost').pathname;
+  if(pathname==='/quizkart-netlite.js'){
+    res.setHeader('Content-Type','text/javascript');res.end(codec);return;
+  }
+  res.setHeader('Content-Type','text/html; charset=utf-8');
+  if(pathname==='/fixture'){
+    const seam="let _0x348df1=null,_0x1dab76='',_0x333fbe=new Map();";
+    const fixture=patched.toString();
+    assert.equal(fixture.split(seam).length,2);
+    // Test-only seam triggers the actual pickup/answer code, independent of bot physics.
+    res.end(fixture.replace(seam,seam+"window.testPickup=()=>{const h=_0x348df1,c=h.karts.find(x=>x.name==='Neu');h.questions=[{q:'Was ist 2+2?',answers:['4','3','6']}];h.decks.delete(c.pid);h.pickup(c);};"));
+  }else res.end(pathname==='/old'?legacy:patched);
+});
+async function run(){
+  await new Promise(r=>serve.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+serve.address().port;
+  const mini = !process.env.CHROME_PATH && require('@sparticuz/chromium');
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH || await mini.executablePath(),
+    args:[...(mini?mini.args:[]),'--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+  try{
+    const context=await browser.newContext({viewport:{width:1024,height:800},hasTouch:true});
+    await context.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
+    const errors=[];
+    await context.route('https://unpkg.com/**', r=>r.fulfill({contentType:'text/javascript',
+      body:r.request().url().includes('peerjs')?mock:fs.readFileSync(require.resolve('three'),'utf8')}));
+    async function page(url){
+      const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+url);return p;
+    }
+    async function host(url){
+      const h=await page(url);
+      await h.locator('#btnHost').click();
+      await h.waitForFunction(()=>document.querySelector('#pStatus').textContent.includes('bereit')||document.querySelector('#pStatus').textContent.includes('Bereit'));
+      return h;
+    }
+    async function guest(h,url,name) {
+      const p=await page(url);
+      await p.locator('#inCode').fill((await h.locator('#pCode').textContent()).trim());
+      await p.locator('#inName').fill(name);
+      await p.locator('#btnJoin').click();
+      await h.waitForFunction(name=>document.querySelector('#pPlayers').textContent.includes(name),name);
+      return p;
+    }
+    async function starts(h,bots){
+      // Lower presentation cost in CI without changing network behavior.
+      await h.locator('#sGfx').selectOption('1');
+      await h.locator('#sBots').fill(String(bots));
+      await h.locator('#btnStart').click();
+    }
+    const h=await host('/fixture');
+    const p=await guest(h,'/new','Neu');
+    const old=await guest(h,'/old','Alt');
+    const off=await guest(h,'/new?nofast','Fallback');
+    await starts(h,17);
+    try {await p.waitForFunction(()=>netProbe.receive.some(({d})=> d instanceof ArrayBuffer &&
+      QuizKartNetLite.unpack(d)?.ph==='race' && QuizKartNetLite.unpack(d)?.k.length===20),{},{timeout:12000});}
+    catch(e){
+      const diag=pg=>pg.evaluate(()=>({err:document.querySelector('#pRaceMsg').textContent,
+        ctl:[...new Set(netProbe.ctl.map(x=>x.dir+':'+x.t))],
+        rx:netProbe.receive.slice(-3).map(({d})=>{const x=QuizKartNetLite.readFast(d);return [typeof d,x?.ph,x?.k?.length]}),
+        tx:netProbe.send.slice(-5).map(({d})=>{const x=QuizKartNetLite.readFast(d);return [typeof d,x?.ph,x?.k?.length]})}));
+      console.log('mixed diagnostics',await diag(h),await diag(p),errors);throw e;
+    }
+    await old.waitForFunction(()=>netProbe.receive.some(({d})=> typeof d==='string' &&
+      JSON.parse(d).ph==='race' && JSON.parse(d).k.length===20));
+    try {await off.waitForFunction(()=>netProbe.ctl.some(x=>x.dir==='in'&&x.t==='s'),{},{timeout:3000});}
+    catch(e){
+      const diag=pg=>pg.evaluate(()=>({ctl:[...new Set(netProbe.ctl.map(x=>x.id.slice(0,4)+':'+x.dir+':'+x.t))],sent:netProbe.send.length,received:netProbe.receive.length,search:location.search}));
+      console.log('fallback diagnostics',await diag(h),await diag(off),errors);throw e;
+    }
+    assert.equal(await off.evaluate(()=>netProbe.receive.length),0);
+    const before=await p.evaluate(()=>netProbe.send.length);
+    await p.evaluate(()=>document.activeElement?.blur());
+    await p.keyboard.down('ArrowUp');
+    await p.waitForFunction(n=>netProbe.send.slice(n).some(({d})=>typeof d==='string' && JSON.parse(d).t==='pos' && JSON.parse(d).v>10),before);
+    await p.keyboard.up('ArrowUp');
+
+    await h.waitForFunction(()=>netProbe.send.filter(({d})=>d instanceof ArrayBuffer &&
+      QuizKartNetLite.unpack(d)?.ph==='race').length>=24);
+    // Same sequence number => compare bytes for an identical game simulation state.
+    const result=await h.evaluate(()=>{
+      const text=new Map(), binary=new Map();
+      for(const {d} of netProbe.send){
+        if(typeof d==='string'){
+          const s=JSON.parse(d);
+          if(s.ph==='race'&&s.k?.length===20)text.set(s.n,d);
+        }else{
+          const s=QuizKartNetLite.unpack(d);
+          if(s?.ph==='race'&&s.k.length===20)binary.set(s.n,[s,d.byteLength]);
+        }
+      }
+      return [...binary].flatMap(([n,[s,b]])=> {
+        const raw=text.get(n);
+        if(!raw)return [];
+        const orig=JSON.parse(raw), {k,o,...hdr}=orig;
+        return [{exact:JSON.stringify({...hdr,k,o})===JSON.stringify(s),raw:new TextEncoder().encode(raw).length,b}];
+      });
+    });
+    assert.ok(result.length>=10);
+    assert.ok(result.every(x=>x.exact));
+    const totals=result.reduce((acc,x)=>[acc[0]+x.raw,acc[1]+x.b],[0,0]);
+    assert.ok(totals[1]<totals[0]*.75);
+    console.log('20 karts, paired race snapshots:',result.length,'JSON bytes:',totals[0], 'binary bytes:',totals[1],
+      'reduction:',(100*(1-totals[1]/totals[0])).toFixed(1)+'%');
+
+    await h.locator('#btnPause').click();
+    await p.waitForFunction(()=>netProbe.receive.some(({d})=> d instanceof ArrayBuffer && QuizKartNetLite.unpack(d)?.pause===1));
+    await h.locator('#btnPause').click();
+    await p.waitForFunction(()=>{
+      const rx=netProbe.receive.filter(({d})=>d instanceof ArrayBuffer);
+      const idx=rx.findIndex(({d})=>QuizKartNetLite.unpack(d)?.pause===1);
+      return idx>=0&&rx.slice(idx+1).some(({d})=>QuizKartNetLite.unpack(d)?.pause===0);
+    });
+    await h.evaluate(()=>testPickup());
+    await p.waitForFunction(()=>document.querySelector('#qText').textContent==='Was ist 2+2?' &&
+      !document.querySelector('#qBox').classList.contains('hidden'));
+    const buttons=await p.locator('#qAnswers button').all();
+    for(const b of buttons)if((await b.textContent()).slice(1)==='4'){await b.click();break;}
+    await p.waitForFunction(()=>netProbe.ctl.some(x=>x.dir==='in'&&x.t==='qr'));
+    assert.ok(await p.evaluate(()=>netProbe.ctl.some(x=>x.dir==='out'&&x.t==='a')));
+    await h.locator('#btnFinish').click();
+    await p.waitForFunction(()=>netProbe.ctl.some(x=>x.dir==='in'&& /^(res|end|results|finish)$/.test(x.t)));
+    await Promise.all([p,old,off,h].map(x=>x.close()));
+
+    // A patched guest does not depend on a patched host.
+    const hOld=await host('/old');
+    const pNew=await guest(hOld,'/new','NeuAmAltenHost');
+    await starts(hOld,1);
+    await pNew.waitForFunction(()=>netProbe.receive.some(({d})=>typeof d==='string'&&JSON.parse(d).k?.length===2));
+    await pNew.waitForFunction(()=>!document.querySelector('#hud').classList.contains('hidden'));
+    await Promise.all([pNew,hOld].map(x=>x.close()));
+
+    const hOff=await host('/new?qknet=legacy');
+    const pOff=await guest(hOff,'/new','Rollback');
+    await starts(hOff,1);
+    await pOff.waitForFunction(()=>netProbe.receive.some(({d})=>typeof d==='string'&&JSON.parse(d).k?.length===2));
+    assert.ok(await pOff.evaluate(()=>netProbe.receive.every(({d})=>typeof d==='string')));
+    assert.deepEqual(errors,[]);
+    console.log('Mixed versions in both directions, legacy switch, reliable fallback, acceleration, pause/resume, quiz answer and results passed.');
+  }finally{await browser.close();serve.close();}
+}
+run().catch(e=>{console.error(e);serve.close();process.exitCode=1;});
