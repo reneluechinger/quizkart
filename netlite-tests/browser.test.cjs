@@ -74,7 +74,7 @@ channels.onmessage=({data:m})=>{
 `;
 const serve=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
-  const visualFiles={'/quizkart-render-sync.js':'text/javascript','/quiz-top3.js':'text/javascript','/quiz-top3.css':'text/css','/quizkart-apex.js':'text/javascript','/quizkart-apex.css':'text/css','/quizkart-apex-poster.svg':'image/svg+xml','/quiz-bank.js':'text/javascript','/quiz-bank-data.js':'text/javascript','/quiz-bank.css':'text/css'};
+  const visualFiles={'/quizkart-dirt-stadium.js':'text/javascript','/quizkart-render-sync.js':'text/javascript','/quiz-top3.js':'text/javascript','/quiz-top3.css':'text/css','/quizkart-apex.js':'text/javascript','/quizkart-apex.css':'text/css','/quizkart-apex-poster.svg':'image/svg+xml','/quiz-bank.js':'text/javascript','/quiz-bank-data.js':'text/javascript','/quiz-bank.css':'text/css'};
   if(Object.hasOwn(visualFiles,pathname)){
     res.setHeader('Content-Type',visualFiles[pathname]);res.end(fs.readFileSync(path.join(repo,pathname.slice(1))));return;
   }
@@ -119,8 +119,9 @@ async function run(){
       await h.waitForFunction(name=>document.querySelector('#pPlayers').textContent.includes(name),name);
       return p;
     }
-    async function starts(h,bots){
+    async function starts(h,bots,track){
       // Lower presentation cost in CI without changing network behavior.
+      if(track) await h.locator('#sTrack').selectOption(track);
       await h.locator('#sGfx').selectOption('1');
       await h.locator('#sBots').fill(String(bots));
       await h.locator('#btnStart').click();
@@ -129,7 +130,7 @@ async function run(){
     const p=await guest(h,'/new','Neu');
     const old=await guest(h,'/old','Alt');
     const off=await guest(h,'/new?nofast','Fallback');
-    await starts(h,17);
+    await starts(h,17,process.env.QK_TRACK);
     try {await p.waitForFunction(()=>netProbe.receive.some(({d})=> d instanceof ArrayBuffer &&
       QuizKartNetLite.unpack(d)?.ph==='race' && QuizKartNetLite.unpack(d)?.k.length===20),{},{timeout:12000});}
     catch(e){

@@ -20,6 +20,9 @@
     grusel: { zenith:'#0d0c2c', upper:'#2f2955', band:'#645377', horizon:'#8d83a3',
       ridge:['#59516b','#49425f','#35334d'], bottom:'#575572', sun:'#c4cfff', night:true,
       road:'#42475d', near:'#d7d8fb', far:'#a384f0', grass:'#354e46', curb:'#836bb4' },
+    "dirt-stadium": { zenith:'#202847', upper:'#674561', band:'#d1775e', horizon:'#e8a87d',
+      ridge:['#a96c66','#855353','#70434a'], bottom:'#916559', sun:'#ffdc9d',
+      road:'#bd7c4e', near:'#ffdda0', far:'#363e59', grass:'#8e624b', curb:'#e09341' },
     vulkan: { zenith:'#271731', upper:'#6f2e47', band:'#df6c63', horizon:'#ffb680',
       ridge:['#a45963','#814052','#61384c'], bottom:'#9c625b', sun:'#ffd19d',
       road:'#403945', near:'#fff0c4', far:'#ff935e', grass:'#947158', curb:'#e9794e' },
@@ -109,7 +112,9 @@
         const roadEdge=Math.pow(Math.abs((x+.5)/size*2-1),3);
         const patch=Math.sin(y*Math.PI/32)*Math.sin(x*Math.PI/37)*5;
         // Gentle static roughness, not full-resolution post-processing.
-        return Math.max(0,Math.min(255,238-51*roadEdge+patch+(fast()%31-15)));
+        return Math.max(0,Math.min(255,id==='dirt-stadium'
+          ? 235-45*roadEdge+patch+(fast()%53-26)-22*(Math.abs(x/size-.31)<.055||Math.abs(x/size-.69)<.055)
+          : 238-51*roadEdge+patch+(fast()%31-15)));
       };
       for(let y=0;y<size;y++)for(let x=0;x<size;x++){
         const off=(y*size+x)*4,v=grain(x,y);
@@ -117,7 +122,7 @@
       }
       ctx.putImageData(data,0,0);
       const tex=new three.CanvasTexture(surface);
-      tex.name='QK asphalt';
+      tex.name=id==='dirt-stadium'?'QK dirt':'QK asphalt';
       tex.wrapT=three.RepeatWrapping;
       tex.minFilter=three.LinearMipmapLinearFilter;
       tex.magFilter=three.LinearFilter;
