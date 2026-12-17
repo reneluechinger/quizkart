@@ -1,0 +1,12 @@
+#qkBankEntry {
+  margin:12px 0 7px;padding:11px 12px;border:1px solid #506986;border-radius:11px;
+  background:#edf6fd;color:#17334e;
+}
+.qk-apex #qkBankEntry {background:#102e42;color:#f4faff;border-color:#43738b}
+#qkBankEntry label {margin-top:7px}
+#qkBankEntry button,#qkBankEntry select {min-height:44px}
+#qkBankEntry select {margin:.32em 0 .6em}
+#qkBankEntry .qk-bank-buttons {display:grid;grid-template-columns:1.5fr 1fr;gap:6px}
+#qkBankEntry .qk-bank-info {font-size:12px;margin:6px 0}
+#qkBankEntry input[readonly]{font-size:14px}
+@media(max-width:370px){#qkBankEntry .qk-bank-buttons{grid-template-columns:1fr}}

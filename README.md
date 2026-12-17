@@ -15,3 +15,6 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 ## Neon Cup: Grafik überarbeitet von Mini Nonen
 Die Grafikmodernisierung ist separat vom Netzcode. [Handoff mit Grenzen, Tests und iPad-Hinweisen](HANDOFF-NEON-CUP.md). Mit `?qklook=classic` kannst du jederzeit die bisherige Darstellung vergleichen, ohne NetLite abzuschalten.
+
+## Üben nach Thema
+Öffne [Quiz Kart](https://reneluechinger.github.io/quizkart/) und wähle ein Set im Trainingsbereich. Zum Beispiel: [Hebel üben](https://reneluechinger.github.io/quizkart/?set=mechanik-hebel). Hinweise zur Pflege stehen im [Quizbank-Handoff](HANDOFF-QUIZBANK.md).
