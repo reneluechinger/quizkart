@@ -74,7 +74,7 @@ channels.onmessage=({data:m})=>{
 `;
 const serve=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
-  const visualFiles={'/quizkart-apex.js':'text/javascript','/quizkart-apex.css':'text/css','/quizkart-apex-poster.svg':'image/svg+xml','/quiz-bank.js':'text/javascript','/quiz-bank-data.js':'text/javascript','/quiz-bank.css':'text/css'};
+  const visualFiles={'/quizkart-render-sync.js':'text/javascript','/quiz-top3.js':'text/javascript','/quiz-top3.css':'text/css','/quizkart-apex.js':'text/javascript','/quizkart-apex.css':'text/css','/quizkart-apex-poster.svg':'image/svg+xml','/quiz-bank.js':'text/javascript','/quiz-bank-data.js':'text/javascript','/quiz-bank.css':'text/css'};
   if(Object.hasOwn(visualFiles,pathname)){
     res.setHeader('Content-Type',visualFiles[pathname]);res.end(fs.readFileSync(path.join(repo,pathname.slice(1))));return;
   }
@@ -141,6 +141,10 @@ async function run(){
     }
     await old.waitForFunction(()=>netProbe.receive.some(({d})=> typeof d==='string' &&
       JSON.parse(d).ph==='race' && JSON.parse(d).k.length===20));
+    await p.waitForFunction(()=>!document.querySelector('#qkTop3').hidden &&
+      document.querySelectorAll('#qkTop3 li:not([hidden])').length===3);
+    assert.deepEqual(await p.locator('#qkTop3 li:not([hidden]) span:first-child').allTextContents(),['1','2','3']);
+
     try {await off.waitForFunction(()=>netProbe.ctl.some(x=>x.dir==='in'&&x.t==='s'),{},{timeout:3000});}
     catch(e){
       const diag=pg=>pg.evaluate(()=>({ctl:[...new Set(netProbe.ctl.map(x=>x.id.slice(0,4)+':'+x.dir+':'+x.t))],sent:netProbe.send.length,received:netProbe.receive.length,search:location.search}));

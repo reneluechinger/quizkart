@@ -8,7 +8,7 @@ const mock=`window.Peer=class {constructor(id){this.id=id;this.h={};setTimeout((
 const server=http.createServer((req,res)=>{
  const p=new URL(req.url,'http://localhost').pathname;
  if(p==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(src.replace(seam,seam+'window.qbankTestQuestions=()=>_0x348df1?.questions;'))}
- if(!/^\/(quizkart-apex(?:-poster)?|quizkart-netlite|quiz-bank(?:-data)?)\.(css|svg|js)$/.test(p))return res.writeHead(404).end();
+ if(!/^\/(quizkart-apex(?:-poster)?|quizkart-netlite|quiz-bank(?:-data)?|quizkart-render-sync|quiz-top3)\.(css|svg|js)$/.test(p))return res.writeHead(404).end();
  const type=p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'image/svg+xml';res.setHeader('Content-Type',type);res.end(fs.readFileSync(path.join(root,p.slice(1))));
 });
 (async()=>{

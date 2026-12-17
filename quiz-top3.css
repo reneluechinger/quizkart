@@ -1,0 +1,16 @@
+#qkTop3 {
+ position:absolute;left:12px;top:65px;z-index:2;width:min(36vw,154px);
+ color:#f7fbff;background:#101c2bea;border:1px solid #7199b4;
+ border-radius:10px;padding:6px 7px;
+ font:600 12px/1.22 system-ui,sans-serif;pointer-events:none;
+ box-shadow:0 3px 9px #06121a4d;
+}
+#qkTop3 b{display:block;color:#cce5f3;font-size:10px;letter-spacing:.065em;margin:0 0 3px 2px}
+#qkTop3 ol{margin:0;padding:0;list-style:none}
+#qkTop3 li{display:flex;gap:5px;align-items:center;padding:2px 0}
+#qkTop3 li[hidden],#qkTop3[hidden]{display:none!important}
+#qkTop3 li span:first-child{width:16px;flex:0 0 16px;text-align:center;border-radius:4px;background:#385570;font-variant-numeric:tabular-nums}
+#qkTop3 li:first-child span:first-child{background:#ffcd85;color:#13273e}
+#qkTop3 li span:nth-child(2){min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qkTop3 li.qk-top-own span:nth-child(2){color:#9beefd}
+@media(max-width:530px){#qkTop3{left:8px;top:58px;width:min(41vw,128px);padding:4px 5px;font-size:11px}}
