@@ -74,6 +74,10 @@ channels.onmessage=({data:m})=>{
 `;
 const serve=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
+  const visualFiles={'/quizkart-apex.js':'text/javascript','/quizkart-apex.css':'text/css','/quizkart-apex-poster.svg':'image/svg+xml'};
+  if(Object.hasOwn(visualFiles,pathname)){
+    res.setHeader('Content-Type',visualFiles[pathname]);res.end(fs.readFileSync(path.join(repo,pathname.slice(1))));return;
+  }
   if(pathname==='/quizkart-netlite.js'){
     res.setHeader('Content-Type','text/javascript');res.end(codec);return;
   }

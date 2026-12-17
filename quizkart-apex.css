@@ -1,0 +1,234 @@
+/* Apex skin. Visual-only. The html class is deliberately applied by the optional skin module. */
+html.qk-apex {
+  --apex-bg:#0a1220;
+  --apex-panel:#101d31;
+  --apex-panel-2:#16263e;
+  --apex-ink:#10223b;
+  --apex-muted:#a6b6cc;
+  --apex-border:#2d465f;
+  --apex-cyan:#72ecfd;
+  --apex-violet:#ad95fc;
+  --apex-hot:#ffb96d;
+}
+.qk-apex body { background:var(--apex-bg); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; }
+.qk-apex :is(button,input,select,textarea) { font-family:inherit; }
+.qk-apex button {
+  color:#082538; border:1px solid #8debf8; border-radius:10px; background:#73eafa;
+  box-shadow:0 2px 0 #3d9ca9; font-weight:800;
+}
+.qk-apex button.sec {
+  color:#ecf3fa; border-color:#567189; background:#20354d; box-shadow:0 2px 0 #0a1420;
+}
+.qk-apex button:active { transform:translateY(2px); box-shadow:none; }
+.qk-apex button:focus-visible,
+.qk-apex :is(input,select,textarea):focus-visible { outline:2px solid #36bde6; outline-offset:3px; }
+.qk-apex button:disabled { opacity:.52; cursor:default; }
+.qk-apex input:not([type=checkbox]),.qk-apex select,.qk-apex textarea {
+  color:#0e2742; border:1px solid #bbccdb; border-radius:9px; background:#f7fbff;
+}
+.qk-apex input[type=checkbox] { accent-color:#28b2c6; }
+.qk-apex .card {
+  border:1px solid #9ab4c9; border-radius:18px; background:#f9fcff; color:var(--apex-ink);
+  box-shadow:0 14px 35px #07162e45;
+}
+.qk-apex #startScreen {
+  position:relative; isolation:isolate; overflow-x:hidden; gap:0;
+  justify-content:flex-start; padding:clamp(18px,4vw,58px) 20px 16px;
+  padding-top:max(clamp(18px,4vw,58px),env(safe-area-inset-top));
+  color:#edf6ff; background:#0a1220;
+}
+.qk-apex #startScreen::before {
+  content:""; position:absolute; z-index:-1; inset:0 0 auto; height:min(770px,100%);
+  pointer-events:none;
+  background:
+    linear-gradient(180deg,transparent 20%,#0a1220a6 63%,#0a1220 99%),
+    url("./quizkart-apex-poster.svg") 50% 20% / cover no-repeat;
+}
+.qk-apex #startScreen::after {
+  content:""; z-index:-1; pointer-events:none; position:absolute; inset:0 0 auto; height:1px;
+  background:linear-gradient(90deg,#74ecfd,transparent 70%,#ffbc70);
+}
+.qk-apex .logo {
+  position:relative; margin-top:14px; padding:0; color:#fff;
+  letter-spacing:-.07em; line-height:1;
+  font-weight:950; font-size:clamp(48px,10.6vw,135px);
+  -webkit-text-stroke:0; text-shadow:0 .02em 0 #b2def5,0 .08em .20em #040f23b8;
+  transform:skew(-8deg); animation:none;
+}
+.qk-apex .logo::before {
+  content:"QK  /  RACE CONTROL"; display:block; color:var(--apex-cyan);
+  font:800 clamp(11px,1.45vw,15px)/1.3 system-ui,sans-serif; letter-spacing:.29em;
+  transform:skew(8deg); margin:0 0 8px; text-shadow:0 2px 12px #102440;
+}
+.qk-apex .logo::after {
+  content:"NEON CUP"; display:block; width:max-content; margin:3px auto 0; padding:5px 15px 6px;
+  border-radius:3px; color:#061a2b; background:#79eaf7; font:950 13px/1 system-ui,sans-serif;
+  letter-spacing:.38em; text-shadow:none;
+}
+.qk-apex .tagline {
+  background:none; padding:0; color:#eef6ff; border:0; box-shadow:none;
+  text-shadow:0 1px 8px #102440; letter-spacing:.13em;
+  font-size:clamp(11px,1.6vw,14px); text-transform:uppercase;
+  margin:16px 0 clamp(32px,19vh,140px); line-height:1.5;
+}
+.qk-apex .choices {
+  gap:14px; width:min(100%,850px); display:grid; grid-template-columns:1.23fr 1fr;
+  align-items:stretch; position:relative;
+}
+.qk-apex .choices .card {
+  width:auto; padding:18px 22px; min-width:0; border-color:#37546f;
+  color:#f3f8ff; background:linear-gradient(145deg,#172d44,#0d1b2d 78%);
+  box-shadow:0 12px 35px #02081470;
+}
+.qk-apex .choices .card::before {
+  content:"01 // FAHRLAGER"; display:block; color:var(--apex-cyan); font-size:10px;
+  letter-spacing:.23em; line-height:1; font-weight:850; margin-bottom:10px;
+}
+.qk-apex .choices .card:nth-child(2)::before { content:"02 // RENNZENTRALE"; color:var(--apex-hot); }
+.qk-apex .choices h2 { font-size:clamp(22px,3.2vw,32px); line-height:1.1; letter-spacing:-.04em; }
+.qk-apex .choices h3 { margin:0; font-size:16px; }
+.qk-apex .choices p { color:#b9c9db; line-height:1.5; margin:6px 0 11px; }
+.qk-apex .choices label { color:#d5e5f5; font-size:12px; letter-spacing:.06em; margin-top:8px; }
+.qk-apex .choices input {
+  background:#0d1929; color:#f7fbff; border-color:#4b647b; min-height:42px;
+}
+.qk-apex .choices input::placeholder { color:#9cb0c4; }
+.qk-apex .choices button { min-height:42px; width:100%; }
+.qk-apex .choices #btnHost { background:#ffbf77; border-color:#ffd9a9; box-shadow:0 2px 0 #b97541; }
+.qk-apex #startScreen .copyright { color:#bdcce0; font-size:11px; margin:16px 0 8px; }
+.qk-apex .msg { border-width:1px; color:#15263b; }
+
+.qk-apex #stage { background:#172b44; }
+.qk-apex #stage .pill,
+.qk-apex #toast,
+.qk-apex .banner,
+.qk-apex #itemSlot,
+.qk-apex #boostBox,
+.qk-apex #specBar {
+  background:#0c1a2ded; color:#f6fbff;
+  border:1px solid #6a9ab6; box-shadow:0 4px 9px #06121a66;
+}
+.qk-apex #stage .pill {
+  border-radius:9px; border-top:2px solid var(--apex-cyan);
+  letter-spacing:.025em; font-variant-numeric:tabular-nums; color:#fff;
+}
+.qk-apex #stage .pill.right { border-top-color:var(--apex-hot); }
+.qk-apex #netInfo { color:#10263b; border:1px solid #fff9; font-variant-numeric:tabular-nums; }
+.qk-apex #itemSlot { border-width:2px; }
+.qk-apex #itemSlot.full { color:#082136; border-color:#76eaff; background:#c6f5ff; }
+.qk-apex #itemSlot.expiring { color:#431120; border-color:#ff7a95; background:#ffd6df; }
+.qk-apex #boostBox .bbar { border:1px solid #567189; background:#182e46; }
+.qk-apex #boostBox #boostFill { background:linear-gradient(90deg,#3dccda,#7ff8ff); }
+.qk-apex #wrongWay {
+  border:2px solid #ff94ab; color:#fff; background:#871d37ee;
+  border-radius:14px; box-shadow:0 8px 28px #130b19a0;
+}
+.qk-apex .modal,.qk-apex #editor { background:#061326ae; }
+.qk-apex .modal .card { border-top:4px solid #279fba; max-height:100%; overflow:auto; }
+.qk-apex #qBox .card { border-top-color:#39bdce; }
+.qk-apex #flatBox .card { border-top-color:#ef6b83; }
+.qk-apex .qtext { font-size:clamp(19px,3vw,26px); letter-spacing:-.025em; }
+.qk-apex .answers button {
+  min-height:54px; color:#10243b; background:#edf6fd; border:1px solid #b7cadc; box-shadow:0 2px 0 #aec4d7;
+}
+.qk-apex .answers button .num { background:#1c3b57; color:#fff; }
+.qk-apex .answers button.chosen { background:#bceffa; }
+.qk-apex .answers button.right { background:#c2efb7; border-color:#5b9c53; }
+.qk-apex .answers button.wrong { background:#ffd0d9; border-color:#cf6071; }
+.qk-apex .reslist div { border-bottom:1px solid #d3e1eb; }
+.qk-apex .reslist .me { background:#bbf0f8; }
+.qk-apex .count { color:#183752; -webkit-text-stroke:0; text-shadow:none; font-variant-numeric:tabular-nums; }
+.qk-apex #panel {
+  border-left:1px solid #476378; background:#0d1829; color:#eef7fc; padding:12px;
+  scrollbar-color:#7692ac #111f33;
+}
+.qk-apex #panel .pcard { color:#eef7fc; border:1px solid #37526d; background:#172940; box-shadow:none; }
+.qk-apex #panel .pcard :is(.note,label) { color:#c0d3e7; }
+.qk-apex #panel .pcode { color:#a0f3ff; font-variant-numeric:tabular-nums; }
+.qk-apex #panel .pcode,.qk-apex #panel .plabel { letter-spacing:.12em; }
+.qk-apex #panel :is(.gmlog,.qs td,#pPlayers li) { border-color:#46627b; }
+.qk-apex #panel .gmlog div { border-color:#4e684f; }
+.qk-apex #panel .off { color:#ffb8c6; }
+.qk-apex #panel #pCount { color:#72ecfd; }
+.qk-apex #panel #codeCard { border-top:2px solid #72ecfd; }
+
+.qk-apex #touchCtl .tb {
+  background:#10223be8; color:#f2f9ff; border:2px solid #84b2d0;
+  border-radius:19px; box-shadow:0 3px 0 #152639cc;
+}
+.qk-apex #touchCtl #tGas { color:#062925; border-color:#a0f3e9; background:#77ebccc9; }
+.qk-apex #touchCtl #tBrake { color:#fff; border-color:#ff9aaa; background:#982542e6; }
+.qk-apex #touchCtl #tFly { color:#112844; border-color:#adf5ff; background:#9de5ffed; }
+.qk-apex #touchCtl .tb.on,
+.qk-apex #touchCtl #tGas.on,
+.qk-apex #touchCtl #tBrake.on { background:#ffcb7a; color:#241709; border-color:#fff1c6; box-shadow:none; }
+.qk-apex body.touch #netInfo { max-width:180px; white-space:nowrap; }
+.qk-apex .copyright.ingame { font-size:9px; color:#fff; }
+@media(max-width:600px) {
+  .qk-apex #startScreen { padding-inline:14px; }
+  .qk-apex #startScreen::before { background-position:60% 0; height:min(650px,100%); }
+  .qk-apex .tagline { margin-bottom:clamp(26px,12vh,92px); }
+  .qk-apex .choices { grid-template-columns:1fr; }
+  .qk-apex .choices .card { padding:16px; }
+  .qk-apex .answers { grid-template-columns:1fr; gap:7px; }
+  .qk-apex #panel { width:min(46vw,300px); padding:6px; gap:7px; }
+  .qk-apex #panel .pcard { padding:8px; }
+  .qk-apex #panel .grid2 { grid-template-columns:1fr; }
+}
+@media(max-width:530px) {
+  .qk-apex #touchCtl #tLeft,.qk-apex #touchCtl #tRight {
+    width:clamp(58px,17vw,92px); height:82px; font-size:32px;
+  }
+  .qk-apex #touchCtl #tRight { left:calc(18px + clamp(58px,17vw,92px)); }
+  .qk-apex #touchCtl #tGas {
+    width:clamp(62px,19vw,100px); height:104px; font-size:16px;
+  }
+  .qk-apex #touchCtl #tBrake {
+    width:clamp(56px,16vw,88px); right:calc(18px + clamp(62px,19vw,100px));
+    height:70px; font-size:13px;
+  }
+  .qk-apex #touchCtl #tFly { bottom:128px; width:92px; min-height:54px; height:auto; font-size:13px; }
+  .qk-apex body.touch #itemSlot { bottom:120px; width:70px; height:70px; }
+  .qk-apex #itemSlot #itemIcon { font-size:34px; min-height:38px; }
+  .qk-apex #itemSlot #boostBox { bottom:75px; }
+}
+@media(prefers-reduced-motion:reduce){
+  .qk-apex :is(#slime,#wrongWay,#itemSlot,#itemIcon,.tire,.wrench),.qk-apex #qBox.remind .card { animation:none!important; }
+}
+
+/* Fluid widths are relative to the race stage, not the window: the teacher panel
+   can reduce the stage even on a wide iPad. No change to input event handlers. */
+.qk-apex #touchCtl #tLeft,.qk-apex #touchCtl #tRight {
+  width:clamp(52px,17.5%,150px);
+}
+.qk-apex #touchCtl #tRight { left:calc(19px + clamp(52px,17.5%,150px)); }
+.qk-apex #touchCtl #tGas,.qk-apex #touchCtl #tFly { width:clamp(55px,17%,130px); }
+.qk-apex #touchCtl #tBrake {
+  right:calc(19px + clamp(55px,17%,130px));
+  width:clamp(51px,15%,116px);
+}
+@media(max-width:600px) and (orientation:portrait) {
+  .qk-apex #gameScreen { flex-direction:column; }
+  .qk-apex #panel {
+    width:100%; max-height:42vh; max-height:42dvh; border-left:0;
+    border-top:1px solid #476378;
+  }
+  .qk-apex #panel .grid2 { grid-template-columns:1fr 1fr; }
+}
+@media(max-height:560px) and (orientation:landscape) {
+  .qk-apex #panel { width:min(34vw,280px); }
+  .qk-apex #touchCtl #tLeft,.qk-apex #touchCtl #tRight { height:74px; font-size:30px; }
+  .qk-apex #touchCtl #tGas { height:86px; font-size:15px; }
+  .qk-apex #touchCtl #tBrake { height:60px; font-size:12px; }
+  .qk-apex #touchCtl #tFly { bottom:111px; height:48px; font-size:13px; }
+  .qk-apex body.touch #itemSlot { bottom:12px; width:60px; height:60px; }
+  .qk-apex #itemIcon { font-size:30px; min-height:32px; }
+  .qk-apex #itemSlot #boostBox { bottom:66px; }
+}
+.qk-apex #touchCtl #tLeft,.qk-apex #touchCtl #tRight { font-size:0; }
+.qk-apex #touchCtl #tLeft::before,.qk-apex #touchCtl #tRight::before {
+  content:""; pointer-events:none; width:0; height:0;
+  border-block:clamp(8px,1.9vw,17px) solid transparent;
+}
+.qk-apex #touchCtl #tLeft::before { border-inline-end:clamp(11px,2.2vw,22px) solid currentColor; }
+.qk-apex #touchCtl #tRight::before { border-inline-start:clamp(11px,2.2vw,22px) solid currentColor; }

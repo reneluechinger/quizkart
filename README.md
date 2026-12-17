@@ -12,3 +12,6 @@ python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
 [Host auf localhost öffnen](http://localhost:8080/). In einem zweiten Tab mit Raumcode und Testnamen beitreten. Für einen A/B-Vergleich einen neuen Host-Raum mit [Legacy-Paketformat](http://localhost:8080/?qknet=legacy) starten. Für iPads im Schul-WLAN die Testversion auf einem erreichbaren HTTPS-Testhost bereitstellen. Die lokale Startanleitung auf 127.0.0.1 ist nur für den gleichen Mac gedacht.
+
+## Neon Cup: Grafik überarbeitet von Mini Nonen
+Die Grafikmodernisierung ist separat vom Netzcode. [Handoff mit Grenzen, Tests und iPad-Hinweisen](HANDOFF-NEON-CUP.md). Mit `?qklook=classic` kannst du jederzeit die bisherige Darstellung vergleichen, ohne NetLite abzuschalten.
