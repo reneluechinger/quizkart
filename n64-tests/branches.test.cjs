@@ -100,3 +100,51 @@ for(const id of [19,8])test('continuous steering can drive each fork of '+scope.
     a.ok(Math.abs(kart.prog-sc.iB/road.N)<.06,sc.name+' does not add phantom progress');
   }
 });
+test('Yoshi and Koopa junctions keep continuous asphalt to the full join',()=>{
+  for(const id of [8,19]){
+    scope.qa.select(id);const road=scope.qa.live();
+    for(const sc of road.scs){
+      a.ok(sc.joinA>sc.mouthA+3&&sc.joinB<sc.mouthB-3,sc.name);
+      a.ok(sc.joinA<sc.joinB,sc.name+' middle stays separate');
+      a.equal(sc.pts[0].h,road.pts[sc.iA].h);
+      a.equal(sc.pts.at(-1).h,road.pts[sc.iB].h);
+      a.ok(sc.W>=124);
+      for(let i=0;i<sc.N;i+=3){
+        const seed=scope.QuizKartBranchRoutes.hint(sc,sc.map[i]);
+        a.ok(Math.abs(seed-i)<=2,'restore stays on the same section of the signed branch');
+      }
+    }
+  }
+});
+test('Yoshi interior crossings are vertically separated and never forced into another route',()=>{
+  scope.qa.select(19);
+  const road=scope.qa.live();let crossings=0;
+  for(let aIdx=0;aIdx<road.scs.length;aIdx++)for(let bIdx=aIdx+1;bIdx<road.scs.length;bIdx++){
+    const ar=road.scs[aIdx],br=road.scs[bIdx];
+    for(let i=Math.ceil(ar.N*.16);i<ar.N*.84;i++){
+      const p=ar.pts[i];
+      for(let j=Math.ceil(br.N*.16);j<br.N*.84;j++){
+        const q=br.pts[j];if(Math.hypot(p.x-q.x,p.y-q.y)>12)continue;
+        crossings++;a.ok(Math.abs(p.h-q.h)>70,'separate road decks');
+        const k={x:p.x,y:p.y,a:p.ang,v:220,lastIdx:ar.map[i],onSc:true,scK:ar.k,scI:i};
+        scope.qa.wall(k,false);a.equal(k.scK,ar.k);a.ok(Math.abs(k.scI-i)<2);
+      }
+    }
+  }
+  a.ok(crossings>30,'fixture covers both overpasses');
+});
+test('most main courses widen while every centreline is closed; only authored gaps remain',()=>{
+  let widened=0;
+  for(const [i,d] of scope.qa.defs.entries()){
+    scope.qa.select(i);const g=scope.qa.live();
+    if(g.width>210)widened++;
+    a.equal(g.width,scope.QuizKartN64.roadWidth(d.id));
+    a.ok(g.width<=252);
+    for(let j=0;j<g.N;j++){
+      const p=g.pts[j],q=g.pts[(j+1)%g.N];
+      a.ok(Math.hypot(p.x-q.x,p.y-q.y)<8.1,d.name+' closed sample '+j);
+    }
+    a.equal(g.pts.some(p=>p.z&128),[4,14,16,18].includes(i),d.name+' contains only deliberate jumps');
+  }
+  a.equal(widened,19);
+});

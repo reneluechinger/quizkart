@@ -245,6 +245,10 @@
       }[kind]||kind;
       const iconRadius=proxy==='lagoon'?65:proxy==='lava'||proxy==='fountain'?46:34;
       if(branchClearance(branches,x*1.1,z*1.1)<iconRadius*1.1)continue;
+      if(roadWidth(id)>210){
+        const safe=(roadWidth(id)/2+20)/1.1+iconRadius;
+        if(centreLine(c).some(([px,pz])=>(px-x)**2+(pz-z)**2<safe*safe))continue;
+      }
       const [color]=markers[proxy]||markers.rock;
       ctx.save();ctx.translate(x,z);
       ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.strokeStyle='#233144';ctx.lineWidth=3.5;
@@ -284,6 +288,18 @@
     return result;
   }
   // Each course gets its own near and far scenery bands, not one generic foliage scatter.
+  // World-unit widths shared by walls, 2D, 3D and the race engine.
+  // The tight boardwalk and legacy haunted hairpins retain their proven clearance.
+  const roadWidths=Object.freeze({
+    wiese:240,candy:234,vulkan:230,grusel:210,xmas:226,'dirt-stadium':234,
+    'n64-luigi-raceway':252,'n64-moo-moo-farm':248,'n64-koopa-troopa-beach':240,
+    'n64-kalimari-desert':248,'n64-toads-turnpike':244,'n64-frappe-snowland':226,
+    'n64-choco-mountain':226,'n64-mario-raceway':246,'n64-wario-stadium':230,
+    'n64-sherbet-land':222,'n64-royal-raceway':228,'n64-bowsers-castle':226,
+    'n64-dk-jungle-parkway':232,'n64-yoshi-valley':232,'n64-banshee-boardwalk':210,
+    'n64-rainbow-road':210
+  });
+  const roadWidth=id=>roadWidths[id]??210;
   const roadsidePlans={
     'n64-luigi-raceway': [139,['raceflag','barrier','shrub','raceflag'],['stand','tower','shrub','podium']],
     'n64-moo-moo-farm': [139,['fence','flowers','fence','hay'],['tree','cow','hay','barn','fence']],
@@ -363,7 +379,7 @@
       const rr=compact?38:distant?100:53;
       if(positions.some(([ax,az,r])=>(x-ax)**2+(z-az)**2<Math.max(rr,r)**2))return;
       if(branchClearance(branches,x*1.1,z*1.1)<(distant?64:compact?18:28))return;
-      const safe=compact?139:distant?223:147;
+      const safe=(compact?139:distant?223:147)+(roadWidth(c.id)-210)/2.2;
       if(points.some(([ax,az])=>(x-ax)**2+(z-az)**2<safe*safe))return;
       const list=compact?['tirestack','chevrons','raceflag']:distant?far:near;
       let k=select(list,station,side+1);
@@ -831,7 +847,7 @@
       landmark(kind,c,i,(...a)=>parts.push(a));
       const radius=Math.max(...parts.map(([, ,x,y,z,w,h,d,ry=0,rz=0,rx=0])=>
         Math.hypot(x,z)+.5*Math.hypot(w,d,h*(Math.abs(Math.sin(rz))+Math.abs(Math.sin(rx))))));
-      const available=Math.min((Math.sqrt(dist)-8)*unit-125*scale-0.55,
+      const available=Math.min((Math.sqrt(dist)-8)*unit-(roadWidth(id)/2+20)*scale-0.55,
         branchClearance(branches,px*1.1,pz*1.1)*scale-0.48,
         Math.min(px,pz,4000-px,2250-pz)*unit-0.35);
       // Leave a margin around the rail; scale uniformly so tipped parts cannot intrude.
@@ -874,5 +890,5 @@
     }
     scene.add(root);
   }
-  globalThis.QuizKartN64=Object.freeze({courses,visual,palette,groupOptions,decorate2D,scenery,compileMainGap,stepMainGap,mainGap2D,mainGap3D});
+  globalThis.QuizKartN64=Object.freeze({roadWidth,courses,visual,palette,groupOptions,decorate2D,scenery,compileMainGap,stepMainGap,mainGap2D,mainGap3D});
 })();

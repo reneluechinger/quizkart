@@ -38,6 +38,14 @@
       const mix=k=>raw[i-1][k]+f*(raw[i][k]-raw[i-1][k]);
       pts.push({x:mix('x'),y:mix('y'),h:Math.max(0,mix('h'))});
     }
+    // Split crossing routes vertically. Ease in and out without moving the join.
+    if(spec.overpass){
+      const [start,topA,topB,end,height]=spec.overpass;
+      const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+      for(let j=1;j<count;j++){
+        const t=j/count;pts[j].h+=height*ease((t-start)/(topA-start))*ease((end-t)/(end-topB));
+      }
+    }
     let rampI0=-1,lipI=-1,holeEnd=-1;
     if(Number.isFinite(spec.ramp)){
       rampI0=Math.round(count*spec.ramp);
@@ -56,7 +64,20 @@
     // Equal start/end progress on every route. Intermediate rankings advance
     // monotonically along the route, never by nearest overlapping main-road point.
     const map=pts.map((_,i)=>(iA+Math.round(span*i/count))%N);
-    return {pts,N:pts.length,iA,iB,span,mouthA:mouth,mouthB:count-mouth,W:spec.w,
+    // 2D junction paint and 3D curb cut-outs share the same overlap extent.
+    // Restrict it to the adjoining deck; a bridge above a road is not a junction.
+    function overlap(j){
+      const p=pts[j],i=map[j],width=(main.width||210)/2+spec.w/2+20;
+      for(let k=-42;k<=42;k++){
+        const q=line[mod(i+k,N)];
+        if(Math.abs(p.h-q.h)<38&&norm(p,q)<width)return true;
+      }
+      return false;
+    }
+    let joinA=0,joinB=count;
+    for(let j=0;j<=count*.43&&overlap(j);j++)joinA=j;
+    for(let j=count;j>=count*.57&&overlap(j);j--)joinB=j;
+    return {pts,N:pts.length,iA,iB,span,mouthA:mouth,mouthB:count-mouth,joinA:Math.max(mouth+3,joinA),joinB:Math.min(count-mouth-3,joinB),W:spec.w,
       rampI0,lipI,holeEnd,step,len,map,side,type:'route',k,route:true,entrance,
       approach:Math.ceil(360*N/mainLen),name:spec.name,respawnI:Math.max(1,mouth+1)};
   }
@@ -154,5 +175,11 @@
   }
   const indexFromFlags=f=>((f&0x400)?1:0)|((f&0x2000)?2:0);
   const indexFlags=i=>((i&1)?0x400:0)|((i&2)?0x2000:0);
-  return Object.freeze({compile,candidate,indexFromFlags,indexFlags,tryAirLaunch,stepAir});
+  function hint(sc, mainIndex){
+    if(!sc?.route||!Number.isInteger(mainIndex))return undefined;
+    const first=sc.map[0],last=sc.map.at(-1);
+    if(first>=last||mainIndex<first-6||mainIndex>last+6)return undefined;
+    return clamp(Math.round((mainIndex-first)/(last-first)*(sc.N-1)),0,sc.N-1);
+  }
+  return Object.freeze({compile,candidate,hint,indexFromFlags,indexFlags,tryAirLaunch,stepAir});
 });
