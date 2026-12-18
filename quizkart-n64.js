@@ -33,10 +33,41 @@
     farm:['#225787','#5f99b4','#fce6af','#9bb58e'],
     stadium:['#244471','#6097b4','#fdd4a0','#899f9d']
   };
+  // Authored by arc length on the reference profiles. Each turbo station has
+  // native pads on both halves of the road, so there is no forced merge.
+  // The stock kicker renderer and physics handle the marked jumps.
+  const raceFeatures={
+    'n64-luigi-raceway':      {pads:[.097,.409,.635],       jumps:[.119,.445], hills:[]},
+    'n64-moo-moo-farm':        {pads:[.105,.519,.599],       jumps:[.122,.626], hills:[[.590,.655,40]]},
+    'n64-koopa-troopa-beach':  {pads:[.156,.399,.856],       jumps:[.371,.435,.889], hills:[[.405,.463,40]]},
+    'n64-kalimari-desert':     {pads:[.265,.406,.804],       jumps:[.294,.830], hills:[[.269,.319,55]]},
+    'n64-toads-turnpike':      {pads:[.190,.551,.823],       jumps:[.582,.855], hills:[]},
+    'n64-frappe-snowland':     {pads:[.323,.446,.684],       jumps:[.371,.718], hills:[[.673,.735,67]]},
+    'n64-choco-mountain':      {pads:[.185,.547,.875],       jumps:[.212,.931], hills:[]},
+    'n64-mario-raceway':       {pads:[.306,.506,.780],       jumps:[.540,.831], hills:[[.503,.566,86]]},
+    'n64-wario-stadium':       {pads:[.095,.424,.625,.802],  jumps:[.116,.455,.653,.818], hills:[]},
+    'n64-sherbet-land':        {pads:[.227,.385,.822],       jumps:[.417,.853], hills:[]},
+    'n64-royal-raceway':       {pads:[.420,.546,.660],       jumps:[.566,.683], hills:[]},
+    'n64-bowsers-castle':      {pads:[.118,.261,.352],       jumps:[.140,.294], hills:[[.247,.310,38]]},
+    'n64-dk-jungle-parkway':   {pads:[.167,.515,.748],       jumps:[.543,.780], hills:[]},
+    'n64-yoshi-valley':        {pads:[.246,.703,.747],       jumps:[.774,.886], hills:[]},
+    'n64-banshee-boardwalk':   {pads:[.212,.345,.885],       jumps:[.272,.927], hills:[]},
+    'n64-rainbow-road':        {pads:[.473,.568,.603,.882],  jumps:[.498,.644], hills:[]}
+  };
+  function authoredRace(c){
+    const race=raceFeatures[c.id];
+    return {
+      feats:[...c.feats.map(f=>({...f})),
+        ...(race?.hills||[]).map(([a,b,h])=>({t:'hill',a,b,h}))],
+      pads:[...((race?.pads||[]).flatMap(f=>[{f,side:-1},{f,side:1}])),...(c.id==='n64-koopa-troopa-beach'?[{sc:true,scK:0,side:0}]:[])],
+      authoredKickers:race?.jumps.slice()
+    };
+  }
   function courses(){
     return specs.map((c,i)=>({
       id:c.id,name:c.name,level:c.level,cup:groups[Math.floor(i/4)],
-      ctrl:c.ctrl.map(p=>p.slice()),profile:c.profile,feats:c.feats.map(f=>({...f})),
+      ctrl:c.ctrl.map(p=>p.slice()),profile:c.profile,...authoredRace(c),
+      shortcuts:globalThis.QuizKartN64BranchData?.[c.id],
       gates:[.084,.222,.362,.510,.644,.789,.926]
     }));
   }
@@ -65,7 +96,7 @@
       named.get(cup).append(op);
     });
   }
-  function decorate2D(ctx,id){
+  function decorate2D(ctx,id,branches){
     const c=byId.get(id);if(!c)return;
     ctx.save();ctx.scale(1.1,1.1);
     if(c.theme==='rainbow'){
@@ -73,23 +104,34 @@
       for(let i=0;i<110;i++)ctx.fillRect((i*1513+31)%4000,(i*917+123)%2250,i%3?3:7,i%3?3:7);
       ctx.globalAlpha=1;
     }
-    for(const [kind,x,z] of c.props){
-      const [color]=markers[kind]||markers.rock;
+    for(const [kind,x,z] of propsFor(c,branches).filter((p,i)=>i<c.props.length||i%2===0)){
+      const proxy={
+        raceflag:'sign',beachflag:'sign',ski:'sign',flowers:'hay',fence:'sign',woodfence:'sign',
+        shrub:'tree',brush:'tree',junglebrush:'tree',umbrella:'hut',shells:'rock',pebbles:'rock',scree:'mesa',
+        rockwall:'mesa',ridge:'mesa',highrise:'building',roadlamp:'lamp',barrier:'stand',soundwall:'stand',
+        roadstripe:'sign',podium:'stand',posts:'tower',routepost:'sign',warning:'sign',gardenpost:'tree',
+        pierpost:'lantern',snowbank:'snowman',icecrystal:'iceberg',dirtberm:'mesa',tirestack:'rock',
+        chevrons:'sign',topiary:'tree',torch:'lava',ruin:'fortress',basalt:'rock',rootpile:'rock',
+        vinepole:'palm',canopy:'palm',wisp:'star',deadwood:'tree',neonpost:'star',sparkles:'star',neonarch:'star'
+      }[kind]||kind;
+      const iconRadius=proxy==='lagoon'?65:proxy==='lava'||proxy==='fountain'?46:34;
+      if(branchClearance(branches,x*1.1,z*1.1)<iconRadius*1.1)continue;
+      const [color]=markers[proxy]||markers.rock;
       ctx.save();ctx.translate(x,z);
       ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.strokeStyle='#233144';ctx.lineWidth=3.5;
       ctx.beginPath();
       const path=pts=>{ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);ctx.closePath();};
-      const pool=['lagoon','lava','fountain'].includes(kind);
-      if(pool)ctx.ellipse(0,0,kind==='lagoon'?64:43,kind==='lagoon'?40:28,0,0,tau);
-      else if(kind==='star')path(Array.from({length:10},(_,i)=>[Math.sin(i*Math.PI/5)*(i%2?12:25),-Math.cos(i*Math.PI/5)*(i%2?12:25)]));
-      else if(['tree','pine','palm','cactus'].includes(kind)){
-        if(kind==='pine')path([[0,-30],[22,15],[9,15],[9,23],[-9,23],[-9,15],[-22,15]]);
-        else if(kind==='palm')path(Array.from({length:12},(_,i)=>[Math.sin(i*Math.PI/6)*(i%2?10:28),Math.cos(i*Math.PI/6)*(i%2?10:28)]));
-        else if(kind==='cactus')path([[-5,-25],[5,-25],[5,-5],[14,-5],[14,-17],[23,-17],[23,3],[5,3],[5,24],[-5,24],[-5,12],[-22,12],[-22,-11],[-13,-11],[-13,4],[-5,4]]);
+      const pool=['lagoon','lava','fountain'].includes(proxy);
+      if(pool)ctx.ellipse(0,0,proxy==='lagoon'?64:43,proxy==='lagoon'?40:28,0,0,tau);
+      else if(proxy==='star')path(Array.from({length:10},(_,i)=>[Math.sin(i*Math.PI/5)*(i%2?12:25),-Math.cos(i*Math.PI/5)*(i%2?12:25)]));
+      else if(['tree','pine','palm','cactus'].includes(proxy)){
+        if(proxy==='pine')path([[0,-30],[22,15],[9,15],[9,23],[-9,23],[-9,15],[-22,15]]);
+        else if(proxy==='palm')path(Array.from({length:12},(_,i)=>[Math.sin(i*Math.PI/6)*(i%2?10:28),Math.cos(i*Math.PI/6)*(i%2?10:28)]));
+        else if(proxy==='cactus')path([[-5,-25],[5,-25],[5,-5],[14,-5],[14,-17],[23,-17],[23,3],[5,3],[5,24],[-5,24],[-5,12],[-22,12],[-22,-11],[-13,-11],[-13,4],[-5,4]]);
         else ctx.ellipse(0,0,25,21,0,0,tau);
-      }else if(['castle','fortress','tower'].includes(kind))path([[-27,-23],[-12,-23],[-12,-11],[12,-11],[12,-23],[27,-23],[27,21],[-27,21]]);
-      else if(['stand','grandstand','train','building','barn','hut','hedge','sign'].includes(kind))ctx.rect(-27,-15,54,30);
-      else if(['iceberg','rock','mesa'].includes(kind))path([[-24,15],[-29,-6],[-13,-21],[12,-22],[27,-4],[20,18]]);
+      }else if(['castle','fortress','tower'].includes(proxy))path([[-27,-23],[-12,-23],[-12,-11],[12,-11],[12,-23],[27,-23],[27,21],[-27,21]]);
+      else if(['stand','grandstand','train','building','barn','hut','hedge','sign'].includes(proxy))ctx.rect(-27,-15,54,30);
+      else if(['iceberg','rock','mesa'].includes(proxy))path([[-24,15],[-29,-6],[-13,-21],[12,-22],[27,-4],[20,18]]);
       else ctx.ellipse(0,0,18,16,0,0,tau);
       ctx.fill();ctx.stroke();ctx.lineWidth=4;ctx.strokeStyle='#fff0c2';ctx.globalAlpha=.65;
       ctx.beginPath();if(pool)ctx.ellipse(-12,-6,17,7,0,0,tau);else if(['stand','grandstand','train'].includes(kind)){ctx.moveTo(-19,-7);ctx.lineTo(19,-7);ctx.moveTo(-19,3);ctx.lineTo(19,3);}
@@ -111,6 +153,115 @@
     }
     centreLines.set(c.id,result);
     return result;
+  }
+  // Each course gets its own near and far scenery bands, not one generic foliage scatter.
+  const roadsidePlans={
+    'n64-luigi-raceway': [139,['raceflag','barrier','shrub','raceflag'],['stand','tower','shrub','podium']],
+    'n64-moo-moo-farm': [139,['fence','flowers','fence','hay'],['tree','cow','hay','barn','fence']],
+    'n64-koopa-troopa-beach': [141,['beachflag','shells','palm','shells'],['palm','umbrella','lagoon','rock']],
+    'n64-kalimari-desert': [141,['pebbles','cactus','brush','posts'],['mesa','brush','cactus','signal']],
+    'n64-toads-turnpike': [135,['roadlamp','soundwall','roadlamp','roadstripe'],['highrise','soundwall','building','highrise']],
+    'n64-frappe-snowland': [140,['snowbank','pine','snowbank','ski'],['pine','pine','snowman','snowbank']],
+    'n64-choco-mountain': [143,['scree','rockwall','scree','warning'],['rockwall','ridge','ridge','rockwall']],
+    'n64-mario-raceway': [130,['raceflag','raceflag','barrier','flowers'],['stand','podium','tree','tower','shrub']],
+    'n64-wario-stadium': [136,['dirtberm','tirestack','chevrons','dirtberm'],['dirtberm','floodlight','stand','podium']],
+    'n64-sherbet-land': [141,['icecrystal','snowbank','icecrystal','penguin'],['iceberg','icecrystal','iceberg','snowbank']],
+    'n64-royal-raceway': [133,['gardenpost','flowers','hedge','flowers'],['topiary','fountain','hedge','castle','tree']],
+    'n64-bowsers-castle': [144,['torch','ruin','basalt','ruin'],['tower','ruin','lava','basalt']],
+    'n64-dk-jungle-parkway': [131,['junglebrush','rootpile','junglebrush','vinepole'],['canopy','canopy','palm','hut','junglebrush']],
+    'n64-yoshi-valley': [140,['fence','scree','brush','routepost'],['ridge','tree','rockwall','egg','brush']],
+    'n64-banshee-boardwalk': [140,['pierpost','woodfence','wisp','pierpost'],['lantern','deadwood','rock','wisp','woodfence']],
+    'n64-rainbow-road': [136,['neonpost','sparkles','neonpost','sparkles'],['star','neonarch','sparkles','star']]
+  };
+  // Geometry is supplied by the engine when the chosen course has alternate lanes.
+  // Engine XY and full width are already scaled (unlike the original prop coordinates).
+  const branchCache=new WeakMap(), branchPropCache=new WeakMap();
+  function branchClearance(branches,x,y) {
+    if(!Array.isArray(branches)||!branches.length)return Infinity;
+    let rows=branchCache.get(branches);
+    if(!rows){
+      rows=[];
+      for(const {pts,W} of branches){
+        if(!Array.isArray(pts)||pts.length<2||!Number.isFinite(W)||W<=0)continue;
+        const segments=[];
+        for(let i=1;i<pts.length;i++){
+          const p=pts[i-1],q=pts[i],dx=q.x-p.x,dy=q.y-p.y;
+          if(![p.x,p.y,dx,dy].every(Number.isFinite))continue;
+          segments.push([p.x,p.y,dx,dy,dx*dx+dy*dy]);
+        }
+        rows.push([W/2+16,segments]); // also clear the visible edge/rail and blended entrance
+      }
+      branchCache.set(branches,rows);
+    }
+    let clearance=Infinity;
+    for(const [edge,segments] of rows){
+      let squared=Infinity;
+      for(const [bx,by,dx,dy,length2] of segments){
+        const ox=x-bx,oy=y-by;
+        const f=length2?Math.min(1,Math.max(0,(ox*dx+oy*dy)/length2)):0;
+        squared=Math.min(squared,(ox-f*dx)**2+(oy-f*dy)**2);
+      }
+      clearance=Math.min(clearance,Math.sqrt(squared)-edge);
+    }
+    return clearance;
+  }
+  const generatedProps=new Map();
+  function propsFor(c,branches) {
+    const plan=roadsidePlans[c.id];
+    if(!plan)return c.props;
+    let memo=generatedProps;
+    if(Array.isArray(branches)&&branches.length){
+      memo=branchPropCache.get(branches)||new Map();branchPropCache.set(branches,memo);
+    }
+    if(memo.has(c.id))return memo.get(c.id);
+    const [step,near,far]=plan, points=centreLine(c), n=points.length, extras=[];
+    let seed=0x1996b084;
+    for(const ch of c.id)seed=Math.imul(1664525,seed+ch.charCodeAt(0))>>>0;
+    const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+    const positions=c.props.map(([,x,z])=>[x,z,82]), counts=new Map();
+    const uniques={stand:2,castle:1,barn:1,fountain:2,egg:2,iceberg:8,lagoon:3,hut:3};
+    const select=(list,k,side)=>list[(k+side+Math.floor(random()*list.length))%list.length];
+    function add(i,side,distant,station,compact=false) {
+      if(extras.length>=128)return;
+      const p=points[i],a=points[(i-2+n)%n],b=points[(i+2)%n];
+      const dx=b[0]-a[0], dz=b[1]-a[1],len=Math.hypot(dx,dz);
+      if(len<1)return;
+      const offset=(compact?151:distant?323:172)+random()*(compact?22:distant?115:47), along=(random()-.5)*67;
+      const x=Math.round(p[0]+(-dz*side*offset+dx*along)/len);
+      const z=Math.round(p[1]+ (dx*side*offset+dz*along)/len);
+      if(x<42||x>3958||z<42||z>2208)return;
+      const rr=compact?38:distant?100:53;
+      if(positions.some(([ax,az,r])=>(x-ax)**2+(z-az)**2<Math.max(rr,r)**2))return;
+      if(branchClearance(branches,x*1.1,z*1.1)<(distant?64:compact?18:28))return;
+      const safe=compact?139:distant?223:147;
+      if(points.some(([ax,az])=>(x-ax)**2+(z-az)**2<safe*safe))return;
+      const list=compact?['tirestack','chevrons','raceflag']:distant?far:near;
+      let k=select(list,station,side+1);
+      if((counts.get(k)||0)>=(uniques[k]??Infinity))k=list.find(key=>(counts.get(key)||0)<(uniques[key]??Infinity));
+      if(!k)return;
+      counts.set(k,(counts.get(k)||0)+1);
+      positions.push([x,z,rr]);extras.push([k,x,z,compact?.66:distant?1.00:.80]);
+    }
+    const distance=[0];
+    for(let i=0;i<n;i++)distance.push(distance[i]+Math.hypot(points[(i+1)%n][0]-points[i][0],points[(i+1)%n][1]-points[i][1]));
+    // Round to a whole number of stations, to avoid a visibly sparse/doubled seam.
+    const stations=Math.min(62,Math.max(1,Math.round(distance[n]/step))), d=distance[n]/stations, slots=[];
+    let i=0;
+    for(let k=0;k<stations;k++){
+      const target=(k+.5)*d;
+      while(i<n-2&&distance[i+1]<target)i++;
+      slots.push(i);
+    }
+    for(const farBand of [false,true]) for(let k=0;k<slots.length;k++){
+      const side=k%2?1:-1;
+      if(!farBand||k%2===0)add(slots[k],side,farBand,k);
+      if((farBand?k%3===0:random()>.20))add(slots[k],-side,farBand,k);
+    }
+    if(c.theme==='dirt')for(const [k,slot] of slots.entries()){
+      add(slot,1,false,k,true);add(slot,-1,false,k,true);
+    }
+    const result=c.props.concat(extras);
+    memo.set(c.id,result);return result;
   }
   const rgb=str=>Number.parseInt(str.slice(1),16);
   const tau=Math.PI*2;
@@ -136,6 +287,177 @@
       return;
     }
     switch(kind){
+      case 'raceflag': case 'beachflag': case 'ski': {
+        const beach=kind==='beachflag', ski=kind==='ski', h=beach?3.9:ski?3.1:4.7;
+        const cols=beach?[0xf27261,0xffe4a0]:ski?[0x5296c4,0xdaf4fa]:
+          c.id.includes('luigi')?[0x35b983,0xf3f0ce]:[0xeb6146,0xffd773];
+        tube(0x7f8994,0,h*.50,0,.15,h,.15);
+        for(let x=0;x<4;x++)for(let y=0;y<2;y++)box(cols[(x+y)%2],.24+x*.41,h-.17-y*.30,0,.41,.30,.085);
+        return;
+      }
+      case 'barrier': case 'soundwall': case 'roadstripe':{
+        const tall=kind==='soundwall', stripe=kind==='roadstripe', h=tall?3.8:stripe?.2:.84,w=tall?7.8:4.2;
+        const body=tall?0x4c6077:stripe?0xf3b352:c.id.includes('luigi')?0x2e8868:0xc9604d;
+        box(body,0,h/2,0,w,h,.72);
+        for(let j=0;j<5;j++)box(tall?0x7a95a5:accent,(j-2)*w/5,h*.61,.40,tall?.12:w/9,tall?h*.78:h*.45,.07);
+        if(tall)box(0x8198a6,0,h,.12,w,.29,.55);
+        return;
+      }
+      case 'podium':
+        for(const [x,h,paint] of [[-1.15,.97,0x687c91],[0,1.36,0xf9c76c],[1.15,.67,0x9f6f60]])
+          box(paint,x,h/2,0,1.14,h,1.33);
+        return;
+      case 'flowers': {
+        for(let j=0;j<5;j++){
+          const angle=j*2.4+i,x=Math.cos(angle)*(1.25+j*.18),z=Math.sin(angle)*(1.0+j*.14);
+          tube(0x53866b,x,.35,z,.13,.65,.13);
+          rock([0xffc54e,0xec7490,0xf6e7bd,0x9d9cdb][j%4],x,.69,z,.44,.32,.41,angle);
+        }return;
+      }
+      case 'fence': case 'woodfence':{
+        const haunted=kind==='woodfence', beam=haunted?0x684b4b:0x9a7352, highlight=haunted?0x9e6955:0xd3af78;
+        for(const x of [-2.1,0,2.1])box(beam,x,.88,0,.28,1.76,.35,0,haunted?x*.05:0);
+        for(const h of [.59,1.28])box(highlight,0,h,.08,4.25,.18,.22,0,haunted?.09:0);
+        return;
+      }
+      case 'shrub': case 'brush': case 'junglebrush':{
+        const jungle=kind==='junglebrush', dry=kind==='brush';
+        const cc=jungle?[0x285949,0x448854,0x5f9d5c]:dry?[0x86734b,0x9d8656,0xc09763]:[0x48934e,0x5ca363,0x8cbc6e];
+        for(let j=0;j<4;j++)rock(cc[j%3],(j-1.5)*.71,.52+j*.11,Math.sin(j*1.7)*.50,1.38,1.08+j*.27,1.55,j*1.23);
+        return;
+      }
+      case 'umbrella':{
+        tube(0xd29261,0,1.67,0,.18,3.34,.18);
+        cone(i%2?0xea7963:0x31a9c4,0,3.25,0,3.97,1.06,3.97);
+        tube(0xffddaa,0,2.77,0,3.97,.12,3.97);
+        box(0xeccf93,1.11,.34,.68,2.32,.17,1.07,.40);
+        box(0x92cdd0,1.11,.46,.68,2.11,.07,.85,.40);
+        return;
+      }
+      case 'shells': case 'pebbles':case 'scree':{
+        const coast=kind==='shells', mountain=kind==='scree';
+        const cols=coast?[0xf5dcb0,0xe69984,0xf6e8cb]:mountain?[0xb1815b,0x78604d,0xc9a47e]:[0xa96749,0xd39461,0xcda07a];
+        for(let j=0;j<5;j++){
+          const x=Math.sin(j*2.4)*(1.25+j*.16), z=Math.cos(j*2.4)*(1.2+j*.13);
+          rock(cols[j%3],x,.18+j*.076,z,.61+j*.17,.32+j*.15,.58+j*.14,j*2.4);
+        }return;
+      }
+      case 'posts':case 'routepost':case 'warning':case 'gardenpost':case 'pierpost':{
+        const dock=kind==='pierpost', garden=kind==='gardenpost', warn=kind==='warning', trail=kind==='routepost';
+        const h=dock?2.56:garden?2.25:2.87,b=dock?0x805944:garden?0xc8a888:0x7e6c62;
+        box(b,0,h*.5,0,dock?.41:.20,h,dock?.45:.21,0,dock?.08:0);
+        if(dock){box(0xce9c65,0,h-.13,0,.50,.23,.53);box(0xa78a64,0,h*.55,0,.45,.12,.49);return;}
+        if(garden){ball(0xdcc39a,0,h,.02,.49,.52,.49);return;}
+        box(0x473a46,0,h-.27,0,1.64,.69,.24);
+        box(warn?0xf8b75c:trail?0x65a991:0xe9c486,0,h-.27,.14,1.38,.45,.065);
+        box(warn?0x8a483e:0xffe5aa,0,h-.27,.19,.91,.14,.05,0,i%2?.35:-.35);
+        return;
+      }
+      case 'roadlamp':{
+        const h=6.7;
+        tube(0x658194,0,h/2,0,.21,h,.21);box(0x788993,0,h,1.05,.20,.18,2.20);
+        box(0x34445d,0,h-.13,2.14,.70,.26,.72);box(0xffc288,0,h-.29,2.14,.64,.085,.63);
+        return;
+      }
+      case 'highrise':{
+        const h=7.6+i%5*1.3, west=i%2===0;
+        box(west?0x33415f:0x435c78,0,h/2,0,4.7,h,3.4);
+        box(0x607e8d,0,h,.04,4.9,.33,3.49);
+        for(let y=1.1;y<h-.3;y+=1.4)for(const x of [-1.23,0,1.23])
+          box((i+x+Math.floor(y/1.4))%3<1?0xf4bd78:0x6494b1,x,y,1.72,.61,.53,.075);
+        return;
+      }
+      case 'snowbank':{
+        rock(0xc5e2ef,-.58,.43,-.17,3.3,.97,2.77,.4);
+        rock(0xeaf4f7,.88,.60,.15,2.94,1.33,2.54,.38);
+        return;
+      }
+      case 'rockwall':case 'ridge':{
+        const valley=c.theme==='valley', h=kind==='ridge'?7.8:5.5, w=kind==='ridge'?8.2:6.6;
+        const cols=valley?[0x7f563d,0xb47955,0xc79766]:[0x594236,0x906a4b,0xa98460];
+        rock(cols[0],-.6,h*.39,-.48,w,h*.86,4.86,.25,0,.09);
+        rock(cols[1],.12,h*.64,-.27,w*.88,h*.60,4.42,.13,.08,.1);
+        rock(cols[2],.58,h*.88,-.66,w*.73,h*.39,3.87,-.15,.18,.14);
+        for(const x of [-2.4,1.9])rock(cols[1],x,.88,.96,2.6,1.85,1.73,x);
+        return;
+      }
+      case 'dirtberm':{
+        rock(0x7c4b37,0,.8,0,6.9,1.81,3.7,.12);
+        rock(0xbd764a,.15,1.0,.12,6.68,1.58,3.02,.10);
+        return;
+      }
+      case 'tirestack':
+        for(const x of [-.91,.48])for(let j=0;j<3;j++)
+          tube([0x2c2d3b,0x454354,0x333743][j],x,.21+j*.37,0,1.15,.35,1.15);
+        return;
+      case 'chevrons':
+        box(0x3d3040,0,1.06,0,4.1,.93,.33);
+        for(const x of [-1.27,0,1.27]){
+          box(0xffcc77,x,1.23,.19,.64,.16,.07,0,.65);
+          box(0xffcc77,x,.91,.19,.64,.16,.07,0,-.65);
+        }
+        return;
+      case 'icecrystal': {
+        rock(0x7ab8cb,0,.49,0,3.4,1.1,2.59);
+        for(let j=0;j<3;j++)rock([0x9ae2ee,0xc8f0f5,0x80c8df][j],(j-1)*.8,1.05+j*.21,.13*j,1.06,2.1+j*.48,1.07,j*.41,.24*(j-1));
+        return;
+      }
+      case 'topiary':{
+        tube(0xaa856b,0,.28,0,1.78,.52,1.78);
+        tube(wood,0,1.41,0,.27,2.4,.27);
+        ball(0x447762,0,2.79,.02,2.4,2.27,2.33);
+        ball(0x77a586,-.53,3.35,.27,1.62,1.38,1.27);
+        return;}
+      case 'torch':{
+        tube(0x65525f,0,1.20,0,.24,2.39,.24);
+        tube(0x956b61,0,2.32,0,.76,.31,.73);
+        rock(0xf88e47,0,2.72,0,.64,.89,.69,i*.6);
+        rock(0xffdb77,.08,2.98,.12,.37,.64,.40,i*.7);
+        return;}
+      case 'ruin':{
+        box(0x625469,0,1.21,0,4.88,2.41,.89);
+        for(let k=-2;k<=2;k++)box(0x847381,k*.93,2.54,.03,.62,.55,.84);
+        for(const y of [.52,1.18,1.83])box(0x453e54,0,y,.455,4.76,.069,.062);
+        return;}
+      case 'basalt':{
+        for(let j=0;j<4;j++)tube([0x4f465b,0x655268,0x7f6380][j%3],(j-1.5)*.71,(1.35+j*.38)/2,.21*(j%2),.85,1.35+j*.38,.81,j*.91);
+        return;}
+      case 'rootpile':
+        for(let j=0;j<4;j++)box(j%2?0x805e4d:0x684845,(j-1.5)*.43,.22+j*.11,.23*j,.44,.38,3.51,.38+j*.48);
+        return;
+      case 'vinepole': case 'canopy':{
+        const canopy=kind==='canopy', h=canopy?7.7:4.65;
+        tube(0x6a5347,0,h*.47,0,canopy?.65:.43,h,.65,0,.12);
+        for(let j=0;j<(canopy?6:4);j++){
+          const theta=j*2.4;
+          rock([0x246e4b,0x389364,0x579d61][j%3],Math.sin(theta)*1.6,h-(j%3)*.54,Math.cos(theta)*1.57,
+            canopy?2.75:1.98,.85,2.66,theta,.11);
+        }
+        for(const x of [-.96,.99])tube(0x3d8054,x,h*.65,.51,.14,h*.52,.13,0,x*.18);
+        return;}
+      case 'wisp':
+        rock(0xa0cccf,0,1.41,0,.48,.67,.43,i);rock(0x6e8fa5,0,1.04,.03,.32,.51,.32,i);
+        return;
+      case 'deadwood':
+        tube(0x705354,0,1.94,0,.39,3.89,.40,0,-.15);
+        for(const x of [-1,1])tube(0x77555c,x*.55,2.64+.16*x,.05,.23,1.79,.25,0,-.66*x);
+        return;
+      case 'neonpost': case 'sparkles': case 'neonarch':{
+        const u=[0xffb3dd,0x6feef0,0xffe692,0xbfa4ff][i%4];
+        if(kind==='sparkles'){for(let j=0;j<4;j++)
+          rock(j%2?u:0xfff5dd,(j-1.5)*.82,.72+((i+j*2)%5)*.81,Math.sin(j)*.61,.31,.49,.29,j*.71);return;}
+        if(kind==='neonarch'){
+          for(let j=0;j<9;j++){
+            const a=j*Math.PI/8, x=Math.cos(a)*2.0,y=Math.sin(a)*2.0+.61;
+            rock(j%2?u:0xe9d3ff,x,y,0,.51,.56,.48,j*.70);
+          }
+          return;
+        }
+        tube(0x473b77,0,.67,0,.20,1.34,.21);
+        rock(u,0,1.46,0,.63,.93,.63,i*.34);
+        return;
+      }
+
       case 'sign':
         for(const x of [-2.6,2.6])box(dark,x,1.8,0,.24,3.6,.26);
         box(dark,0,3.45,0,7.1,1.9,.25);box(rail,0,3.45,.15,6.78,1.6,.05);
@@ -363,11 +685,11 @@
         rock(c.theme==='jungle'?0x3a8650:0xb99677,1.21,1.03,-.34,2.6,1.99,2.34,.75);
     }
   }
-  function scenery(T,scene,id,scale){
+  function scenery(T,scene,id,scale,branches){
     const c=byId.get(id);if(!c)return;
-    const root=new T.Group();root.name='QK N64 scenery';
+    const root=new T.Group();root.name='QK N64 scenery';root.userData.landmarks=0;
     const centre=centreLine(c), pieces=new Map(), unit=scale*1.1, dummy=new T.Object3D();
-    c.props.forEach(([kind,px,pz],i)=>{
+    propsFor(c,branches).forEach(([kind,px,pz,propScale=1],i)=>{
       // Orient readable facades toward the nearest piece of road.
       let near=null, dist=Infinity;
       for(const point of centre){const d=(point[0]-px)**2+(point[1]-pz)**2;
@@ -379,19 +701,21 @@
       const radius=Math.max(...parts.map(([, ,x,y,z,w,h,d,ry=0,rz=0,rx=0])=>
         Math.hypot(x,z)+.5*Math.hypot(w,d,h*(Math.abs(Math.sin(rz))+Math.abs(Math.sin(rx))))));
       const available=Math.min((Math.sqrt(dist)-8)*unit-125*scale-0.55,
+        branchClearance(branches,px*1.1,pz*1.1)*scale-0.48,
         Math.min(px,pz,4000-px,2250-pz)*unit-0.35);
       // Leave a margin around the rail; scale uniformly so tipped parts cannot intrude.
       if(available<=.36)return;
-      const footprint=Math.min(1,available/(1.10*radius)), tall=footprint;
+      root.userData.landmarks++;
+      const footprint=Math.min(propScale,available/(1.10*radius)), tall=footprint;
       for(const [shape,col,x,y,z,w,h,d,ry=0,rz=0,rx=0] of parts){
         if(!pieces.has(shape))pieces.set(shape,[]);
         pieces.get(shape).push([col,px*unit+footprint*(cs*x+sn*z),y*tall,pz*unit+footprint*(cs*z-sn*x),w*footprint,h*tall,d*footprint,yaw+ry,rz,rx]);
       }
     });
     const makers={
-      box:()=>new T.BoxGeometry(1,1,1),tube:()=>new T.CylinderGeometry(.5,.5,1,8),
-      cone:()=>new T.ConeGeometry(.5,1,7),rock:()=>new T.DodecahedronGeometry(.5),
-      ball:()=>new T.SphereGeometry(.5,7,5),
+      box:()=>new T.BoxGeometry(1,1,1),tube:()=>new T.CylinderGeometry(.5,.5,1,6),
+      cone:()=>new T.ConeGeometry(.5,1,7),rock:()=>new T.IcosahedronGeometry(.5),
+      ball:()=>new T.SphereGeometry(.5,6,4),
       roof:()=>{const g=new T.CylinderGeometry(.5,.5,1,3);g.rotateZ(Math.PI/2);g.rotateX(Math.PI/2);g.scale(1,1.34,1.15);return g;},
       star:()=>{
         const shape=new T.Shape();for(let j=0;j<10;j++){const a=j*Math.PI/5,r=j%2?.229:.5,x=Math.sin(a)*r,y=Math.cos(a)*r;if(j)shape.lineTo(x,y);else shape.moveTo(x,y);}

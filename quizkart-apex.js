@@ -28,6 +28,25 @@
       road:'#403945', near:'#fff0c4', far:'#ff935e', grass:'#947158', curb:'#e9794e' },
   };
   const choose = id => themes[id] || globalThis.QuizKartN64?.visual(id) || themes.wiese;
+  // Static track-appropriate ground shading. It reuses the existing texture and bank mesh.
+  const retroGround = {
+    'n64-luigi-raceway':['grass','#47753c',9],
+    'n64-moo-moo-farm':['grass','#688348',13],
+    'n64-koopa-troopa-beach':['sand','#ceac70',9],
+    'n64-kalimari-desert':['sand','#ab6845',16],
+    'n64-toads-turnpike':['city','#35384b',12],
+    'n64-frappe-snowland':['snow','#c2dbf1',8],
+    'n64-choco-mountain':['dirt','#70503c',14],
+    'n64-mario-raceway':['grass','#5e8138',12],
+    'n64-wario-stadium':['dirt','#945c47',12],
+    'n64-sherbet-land':['ice','#a8d5e3',9],
+    'n64-royal-raceway':['grass','#427f55',11],
+    'n64-bowsers-castle':['stone','#523b46',10],
+    'n64-dk-jungle-parkway':['grass','#355d47',12],
+    'n64-yoshi-valley':['dirt','#817451',12],
+    'n64-banshee-boardwalk':['water','#41415a',8],
+    'n64-rainbow-road':['space','#181d38',8],
+  };
   let active = null;
   function safe(fn, fallback) {
     try { return fn(); } catch (err) {
@@ -39,7 +58,8 @@
   function palette(base,id) {
     const t=choose(id);
     return {...base,fog:t.horizon,ground:t.grass,road:t.road,line:t.near,
-      railA:t.curb,railB:t.far,curbA:t.curb,curbB:t.near};
+      railA:t.curb,railB:t.far,curbA:t.curb,curbB:t.near,
+      ...(retroGround[id]?{bank:retroGround[id][1]}:{})};
   }
   function canvas(w,h){
     const c=document.createElement('canvas'); c.width=w; c.height=h;
@@ -147,18 +167,30 @@
   function ground(three,mesh,id) {
     return safe(() => {
       const size=64,[c,g]=canvas(size,size),d=g.createImageData(size,size),tau=Math.PI*2;
+      const [kind,,repeat]=retroGround[id]||['',null,9];
+      const check=(x,y)=>((Math.imul(x+1,0x45d9f3b)^Math.imul(y+1,0xb5297a4d))>>>21)%13-6;
       // Tile a broad, smoothly shaded ground rather than adding vegetation meshes.
       for(let y=0;y<size;y++)for(let x=0;x<size;x++){
         const u=x*tau/size,v=y*tau/size,k=(y*size+x)*4;
         const variation=11*Math.sin(u+v)+7*Math.cos(2*u-v)+4*Math.sin(2*v);
-        const b=232+variation;
+        const grain=check(x,y);
+        let b=232+variation;
+        if(kind==='sand') b=231+7*Math.cos(3*u+v+0.48*Math.sin(v*2))+5*Math.sin(v-u)+grain*.65;
+        if(kind==='dirt') b=232+8*Math.cos(5*v-2*u)+6*Math.sin(u+v)+grain*1.4;
+        if(kind==='grass') b=232+variation*.68+grain*1.35;
+        if(kind==='snow') b=240+variation*.47+grain*.62;
+        if(kind==='ice') b=236+variation*.51+8*Math.cos(2*u-v)+grain*.5;
+        if(kind==='city'||kind==='stone') b=235-14*(x%16===0||(y+8*(Math.floor(x/16)%2))%16===0)+variation*.42+grain*.45;
+        if(kind==='water') b=228+9*Math.cos(2*v+Math.sin(u))+4*Math.sin(3*u-v);
+        if(kind==='space') b=232+variation*.5+(grain===6?16:0);
+        b=Math.max(0,Math.min(255,b));
         d.data[k]=b;d.data[k+1]=b;d.data[k+2]=b;d.data[k+3]=255;
       }
       g.putImageData(d,0,0);
       const tex=new three.CanvasTexture(c);
       tex.name='QK terrain';
       tex.wrapS=tex.wrapT=three.RepeatWrapping;
-      tex.repeat.set(9,9);
+      tex.repeat.set(repeat,repeat);
       tex.minFilter=three.LinearMipmapLinearFilter;
       mesh.material.map=tex;mesh.material.needsUpdate=true;
       return mesh;

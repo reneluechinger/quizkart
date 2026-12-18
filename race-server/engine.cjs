@@ -15,7 +15,7 @@ const script = new vm.Script(game.slice(0,game.indexOf(dom)) +
   '}()));'+game.slice(game.indexOf(decoder)), {filename:'quizkart-shared-engine.js'});
 const track = new vm.Script(fs.readFileSync(path.join(root,'quizkart-dirt-stadium.js'),'utf8'));
 const netLite = new vm.Script(fs.readFileSync(path.join(root,'quizkart-netlite.js'),'utf8'));
-const retro = ['quizkart-n64-data.js','quizkart-n64.js'].map(f => new vm.Script(fs.readFileSync(path.join(root,f),'utf8'),{filename:f}));
+const retro = ['quizkart-n64-data.js','quizkart-n64-branches-data.js','quizkart-branch-routes.js','quizkart-n64.js'].map(f => new vm.Script(fs.readFileSync(path.join(root,f),'utf8'),{filename:f}));
 const walls = new vm.Script(fs.readFileSync(path.join(root,'quizkart-wall-contact.js'),'utf8'));
 function createEngine(){
   const context = vm.createContext({TextEncoder,TextDecoder},{codeGeneration:{strings:false,wasm:false}});

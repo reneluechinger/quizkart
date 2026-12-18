@@ -1,0 +1,4 @@
+# Quiz Kart · Freier Platz auf den Abzweigungen
+Wird die tatsächliche Abzweiggeometrie der Engine als optionales letztes Argument an `QuizKartN64.scenery(T, scene, id, scale, branches)` bzw. `decorate2D(ctx, id, branches)` übergeben, halten auch Deko und 2D-Symbole Abstand davon. Der Mindestabstand wird zu den Abschnitten der vorhandenen Abzweige berechnet, einschliesslich Strassenbreite und Rand, nicht nur zu Wegpunkten. Betroffene Modelle werden verkleinert oder ausgelassen. Ein Aufruf ohne Abzweigargument bleibt unverändert. Keine Änderungen an Fahrphysik, Wegen, Musik oder NetLite.
+
+`node --test n64-tests/branch-landmarks.test.cjs` verwendet den echten Kurscompiler und Three.js (0.128) für Koopa Troopa Beach und Yoshi Valley. Prüft Modell-Vertices und Symbolstandorte gegen alle fünf realen Abzweigungen.

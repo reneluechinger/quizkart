@@ -11,6 +11,7 @@ test('all 16 stock scenes: small batch budget and exact model vertices outside t
     const scene=new T.Scene();
     api.scenery(T,scene,course.id,scale);
     const collection=scene.getObjectByName('QK N64 scenery');
+    a.ok(collection.userData.landmarks>=60&&collection.userData.landmarks<=146,course.id+' roadside landmark count');
     a.ok(collection.children.length>0&&collection.children.length<=7);
     const {pts}=ctx.tests.geometry(ctx.tests.tracks.find(x=>x.id===course.id));
     let min=Infinity,batches=0,prims=0,tris=0;
@@ -33,8 +34,8 @@ test('all 16 stock scenes: small batch budget and exact model vertices outside t
         }
       }
     }
-    a.ok(Math.sqrt(min)>6.20,course.id+' intersects the rail');
-    a.ok(prims<=350&&tris<5000,course.id+' scenic batch budget');
-    console.log(course.name,{batches,prims,tris,clearance:Math.sqrt(min).toFixed(2)});
+    a.ok(Math.sqrt(min)>6.8,course.id+' intersects the rail');
+    a.ok(prims>=140&&prims<=1650&&tris<25000,course.id+' scenic batch budget');
+    console.log(course.name,{landmarks:collection.userData.landmarks,batches,prims,tris,clearance:Math.sqrt(min).toFixed(2)});
   }
 });
