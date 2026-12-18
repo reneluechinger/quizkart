@@ -21,6 +21,20 @@ const server=http.createServer((req,res)=>{
     speak(u){this.msgs.push({text:u.text,lang:u.lang,voice:u.voice.name,volume:u.volume});setTimeout(()=>u.onend?.(),20);}};
    Object.defineProperty(window,'speechSynthesis',{value:speech});
    Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(t){this.text=t;}}});
+   let commentary;
+   Object.defineProperty(window,'QuizKartCommentary',{configurable:true,get:()=>commentary,set:api=>{
+    commentary={...api,observe(s,soundOn,names){
+      window.qaRankFrame={s,names};
+      if(window.qaRankOverride&&s.ph==='race'){
+        s={...s,k:s.k.map(k=>{
+          const col=window.qaRankOverride.indexOf(k[0]);
+          if(col<0)return k;
+          const row=k.slice();row[4]=0;row[5]&=~8;row[6]=col+1;return row;
+        })};
+      }
+      api.observe(s,soundOn,names);
+    }};
+   }});
   });
   const err=[];
   async function newPage(){const p=await c.newPage();p.on('pageerror',e=>err.push(e.message));await p.goto('http://127.0.0.1:'+server.address().port);return p;}
@@ -36,16 +50,28 @@ const server=http.createServer((req,res)=>{
   await host.locator('#qkRaceCommentary').check();
   await host.waitForFunction(()=>speechSynthesis.msgs.some(x=>x.text.startsWith('Grüezi')&&x.lang==='de-CH'&&x.volume===.64));
   a.equal(await host.locator('#qkRaceCommentaryCaption').isVisible(),true);
-  await host.locator('#sBots').fill('0');await host.locator('#sGfx').selectOption('1');
+  await host.locator('#sBots').fill('1');await host.locator('#sGfx').selectOption('1');
   await host.locator('#btnStart').tap();
   await host.waitForFunction(()=>speechSynthesis.msgs.some(x=>/Los geht/.test(x.text)),null,{timeout:12500});
   a.equal(await guest.evaluate(()=>speechSynthesis.msgs.length),0,'no forced guest audio');
   a.equal(await guest.locator('#qkRaceCommentaryRow').isVisible(),false);
+  const duel=await host.evaluate(()=>{
+    const {s,names}=qaRankFrame,k=s.k.slice().sort((a,b)=>a[6]-b[6]);
+    const ids=k.map(x=>x[0]);window.qaRankOverride=ids;
+    return {ids,names:ids.map(id=>names.get(id).name)};
+  });
+  a.equal(duel.ids.length,2);
+  await host.waitForTimeout(900);
+  await host.evaluate(ids=>{window.qaRankOverride=[ids[1],ids[0]]},duel.ids);
+  const expected=await host.waitForFunction(ns=>speechSynthesis.msgs.find(x=>x.text.includes(ns[0])&&x.text.includes(ns[1])&&/überholt/.test(x.text))?.text,duel.names).then(h=>h.jsonValue());
+  a.match(expected,/Führungswechsel!/);
+  a.equal(await host.locator('#qkRaceCommentaryCaption').textContent(),expected);
+  await host.evaluate(()=>{window.qaRankOverride=null;});
   await host.locator('#btnFinish').tap();
   await host.waitForFunction(()=>speechSynthesis.msgs.some(x=>/Rangliste/.test(x.text)),null,{timeout:13500});
   await host.locator('#qkRaceCommentary').uncheck();
   a.equal(await host.locator('#qkRaceCommentaryCaption').isVisible(),false);
   a.deepEqual(err,[]);
-  console.log('Host touch: Swiss voice choice, audible test/start/results, guest stays quiet, disable hides captions.');
+  console.log('Host touch: Swiss voice choice, audible test/start/named pass/results, guest stays quiet, disable hides captions.');
  }finally{await b.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

@@ -5,18 +5,59 @@
   else root.QuizKartCommentary=api;
 })(globalThis,()=>{
   'use strict';
+  const ADRIAN='Adrian, tue bitte besser ufpasse!';
   const lines={
-    start:['Los geht’s! Das Rennen ist freigegeben.','Und los! Das Feld ist unterwegs.'],
-    lead:['Führungswechsel! Jetzt liegt ein anderes Kart vorne.','Vorne gibt es einen Wechsel. Das Rennen bleibt offen!'],
-    finalLap:['Letzte Runde für das führende Kart!','An der Spitze läuft die letzte Runde.'],
-    lastSeconds:['Noch fünfzehn Sekunden! Jede Kurve zählt.','Die letzten Sekunden laufen. Jetzt zählt jeder Meter.'],
-    finish:['Das erste Kart ist im Ziel!','Die Ziellinie ist erreicht. Der Rest des Feldes folgt.'],
-    done:['Das Rennen ist vorbei. Die Rangliste steht.','Das war’s. Hier ist das Resultat.'],
-    turbo:['Ein Turbo sorgt für Tempo!','Jetzt kommt richtig Schwung ins Feld.'],
-    flight:['Da hebt ein Kart mit dem Flug-Boost ab!','Ein Kart versucht es auf dem Luftweg.'],
+    start:['Los geht’s! Die Karts sind unterwegs.', 'Grün! Das Feld stürmt in die erste Kurve.',
+      'Alles frei. Wer holt sich die Führung?', 'Der Start ist frei. Jetzt zählt die erste Kurve!',
+      'Und los! Wir schauen, wer vorne rauskommt.', 'Das Rennen läuft. Jetzt einen guten Rhythmus finden.'],
+    lead:['Führungswechsel! Vorne wird neu sortiert.', 'Platz eins wechselt. Das Rennen bleibt offen.',
+      'Da ist eine neue Spitze. Jetzt gilt es, den Platz zu halten.'],
+    finalLap:['Letzte Runde! Jetzt zählt jede Kurve.', 'Die Schlussrunde läuft. Das Rennen ist noch nicht gegessen.',
+      'Eine Runde bleibt. Wer hat noch etwas im Tank?', 'Schlussrunde. Keine Fehler mehr auf der letzten Runde!'],
+    lastSeconds:['Noch fünfzehn Sekunden! Jede Kurve zählt.', 'Die letzten Sekunden laufen. Jetzt zählt jeder Meter.',
+      'Schlussspurt. Die Uhr läuft runter!'],
+    finish:['Das erste Kart ist im Ziel!', 'Die Ziellinie ist erreicht. Der Rest des Feldes folgt.',
+      'Vorne ist das Rennen entschieden. Die anderen sind noch unterwegs.'],
+    done:['Das Rennen ist vorbei. Die Rangliste steht.', 'Das war’s. Hier ist das Resultat.',
+      'Abpfiff! Jetzt schauen wir auf die Rangliste.', 'Rennen beendet. Die Platzierungen stehen fest.'],
+    turbo:['Da zündet ein Turbo!', 'Ein Turbo. Jetzt geht’s vorwärts!', 'Ein Kart legt mit Turbo nach.',
+      'Ein kurzer Temposchub im Feld.'],
+    flight:['Da hebt ein Kart mit dem Flug-Boost ab!', 'Ein Kart nimmt den Luftweg. Wo landet es?',
+      'Da geht’s in die Luft. Die Landung entscheidet!', 'Abgehoben! Das ist die Chance auf eine Abkürzung.'],
     test:['Grüezi! Der Rennkommentar ist bereit.']
   };
-  const priority={start:5,lead:3,finalLap:4,lastSeconds:4,finish:6,done:7,turbo:1,flight:2,test:6};
+  const priority={start:5,lead:5,finalLap:4,lastSeconds:4,finish:6,done:7,turbo:1,flight:2,test:6};
+  function nameFor(names,id){
+    const raw=names?.get(id)?.name;
+    if(typeof raw!=='string')return '';
+    const name=raw.normalize('NFKC').replace(/[^\p{L}\p{M}0-9 ._'’ -]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,28);
+    const flat=name.toLowerCase().replace(/[^a-z]/g,'');
+    if(!/\p{L}/u.test(name)||/(fuck|bitch|nigg|hurensohn|arschloch|hitler|nazi|lickmyballs)/.test(flat))return '';
+    return name;
+  }
+  function messageFor(event,names,index=0,random=Math.random,voiced=true){
+    const {kind,id,from}=typeof event==='string'?{kind:event}:event;
+    const next=nameFor(names,id),prev=nameFor(names,from);
+    let messages=lines[kind]||[];
+    if(kind==='lead'&&next&&prev&&next!==prev){
+      messages=[
+        `Führungswechsel! ${next} überholt ${prev} und übernimmt Platz eins.`,
+        `${next} zieht an ${prev} vorbei. Neue Führung!`,
+        `Da ist das Überholmanöver! ${next} vor ${prev} auf Platz eins.`,
+        `${prev} muss die Führung abgeben. ${next} liegt jetzt vorne!`,
+        `${next} macht den Wechsel perfekt und übernimmt die Führung von ${prev}.`
+      ];
+    }else if(kind==='lead'&&next){
+      messages=[`Führungswechsel! ${next} liegt jetzt vorne.`,`${next} übernimmt Platz eins!`];
+    }else if(kind==='finish'&&next){
+      messages=[`${next} ist als Erstes im Ziel!`,`${next} fährt über die Ziellinie. Das erste Kart ist durch.`];
+    }else if(kind==='finalLap'&&next){
+      messages=[`${next} fährt in die letzte Runde. Jetzt zählt jede Kurve!`,`Schlussrunde für ${next}. Das Rennen ist noch offen!`];
+    }
+    const message=messages[index%messages.length]||'';
+    // One draw per spoken highlight, never per simulation tick, never on the test button.
+    return message&&voiced&&kind!=='test'&&random()<.01?message+' '+ADRIAN:message;
+  }
   function chooseVoice(voices){
     const german=Array.from(voices||[]).filter(v=>v.localService===true&&/^de(?:[-_]|$)/i.test(v.lang||''));
     return german.find(v=>/^de[-_]ch$/i.test(v.lang))||german.find(v=>/^de[-_]de$/i.test(v.lang))||german[0]||null;
@@ -40,19 +81,22 @@
       const entries=s.k.filter(k=>Array.isArray(k)&&!(k[5]&8));
       let event=null;
       if(restarted&&now<1.5)event='start';
-      if(entries.some(k=>k[4]===5)&&!winner){
-        if(!restarted||now<1.5)event='finish';winner=true;
+      const finishing=entries.filter(k=>k[4]===5).sort((a,b)=>a[6]-b[6])[0];
+      if(finishing&&!winner){
+        if(!restarted||now<1.5)event={kind:'finish',id:finishing[0]};winner=true;
       }
       const lead=entries.find(k=>k[6]===1&&k[4]!==5);
       if(lead&&!winner){
         if(lead[0]!==candidate){candidate=lead[0];candidateAt=now;}
         if(stable===null)stable=candidate;
-        else if(candidate!==stable&&now-candidateAt>=.65){
+        else if(candidate!==stable&&now-candidateAt>=.60){
+          const from=stable;
           stable=candidate;
-          if(now>5&&now-lastLead>=9){event=event||'lead';lastLead=now;}
+          const passed=entries.find(k=>k[0]===from&&k[6]>1&&k[4]!==5);
+          if(passed&&now-lastLead>=4.2){event=event||{kind:'lead',id:candidate,from};lastLead=now;}
         }
         if(s.tl==null&&s.laps>1&&lead[7]>=s.laps&&!lap){
-          lap=true;if(!restarted)event='finalLap';
+          lap=true;if(!restarted&&!event)event={kind:'finalLap',id:lead[0]};
         }
       }
       if(Number.isFinite(s.tl)&&s.tl>0&&s.tl<=15&&!seconds){
@@ -122,22 +166,23 @@
     silenceSpeech();
     if(ui){clearTimeout(hideTimer);ui.caption.hidden=true;}
   }
-  function announce(event,now){
-    const i=cursor[event]||0;cursor[event]=i+1;
-    const message=lines[event][i%lines[event].length];
+  function announce(event,now,names){
+    const kind=typeof event==='string'?event:event.kind;
+    const i=cursor[kind]||0;cursor[kind]=i+1;
+    const Speech=globalThis.SpeechSynthesisUtterance, voice=audible&&voiceVolume>0?currentVoice():null;
+    const canSpeak=Boolean(voice)&&typeof Speech==='function';
+    const message=messageFor(event,names,i,Math.random,canSpeak);
     ui.caption.textContent=message;ui.caption.hidden=false;
     clearTimeout(hideTimer);
     hideTimer=setTimeout(()=>{ui.caption.hidden=true;},4100);
-    next=now+(event==='test'?1800:6700);
-    if(!audible||voiceVolume===0)return;
-    const voice=currentVoice(), Speech=globalThis.SpeechSynthesisUtterance;
-    if(!voice||typeof Speech!=='function')return;
+    next=now+(kind==='test'?1800:kind==='lead'?4500:5800);
+    if(!canSpeak)return;
     const u=new Speech(message);
     u.voice=voice;u.lang=voice.lang;u.rate=1.02;u.pitch=1;u.volume=voiceVolume;
     u.onend=u.onerror=()=>{if(owned===u)owned=null;};
     try{owned=u;speechUntil=now+5900;globalThis.speechSynthesis.speak(u);}catch{owned=null;}
   }
-  function observe(snapshot,soundOn=true){
+  function observe(snapshot,soundOn=true,names){
     if(!enabled)return;
     const now=performance.now();
     audible=Boolean(soundOn);
@@ -153,9 +198,12 @@
       next=-Infinity;
       return;
     }
-    if(pending&&pending.expires<now)pending=null;
-    if(event&&(!pending||priority[event]>=priority[pending.event]))pending={event,expires:now+(priority[event]>=5?8200:3900)};
-    if(pending&&now>=next&&!owned){const call=pending.event;pending=null;announce(call,now);}
+    if(pending&&(pending.expires<now||(pending.kind==='lead'&&!snapshot.k?.some(k=>k[0]===pending.event.id&&k[6]===1&&!(k[5]&8)))))pending=null;
+    const kind=typeof event==='string'?event:event?.kind;
+    if(kind&&(!pending||priority[kind]>=priority[pending.kind]))pending={kind,event,expires:now+(kind==='lead'?5100:priority[kind]>=5?8200:3800)};
+    if(pending&&!owned&&(now>=next||pending.kind==='lead'||pending.kind==='finish')){
+      const call=pending.event;pending=null;announce(call,now,names);
+    }
   }
-  return Object.freeze({bind,observe,chooseVoice,tracker});
+  return Object.freeze({bind,observe,chooseVoice,tracker,messageFor});
 });
