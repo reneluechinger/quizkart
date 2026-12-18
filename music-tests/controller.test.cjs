@@ -25,3 +25,28 @@ test('media failure falls back only when enabled and wanted',async()=>{
  synth.on=true;synth.start();await flush();sound.on=false;phase.error();
  a.deepEqual(state(),[1,1,0]);sound.on=true;synth.start();a.deepEqual(state(),[1,1,1]);
 });
+
+test('music volume is independently adjustable before and during playback',async()=>{
+  const attach=require('../quizkart-race-music.js').attach;
+  const audio={paused:true,volume:1,muted:false,addEventListener(){},play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}};
+  const synth={on:true,start(){},stop(){}};
+  attach(synth,{on:true},{hidden:false,addEventListener(){}},()=>audio);
+  synth.setVolume(.35);synth.start();
+  a.equal(audio.volume,.35);a.equal(audio.muted,false);
+  await Promise.resolve();
+  synth.setVolume(.72);a.equal(audio.volume,.72);a.equal(audio.paused,false);
+  synth.setVolume(0);a.equal(audio.muted,true);
+  synth.setVolume(.4);a.equal(audio.volume,.4);a.equal(audio.muted,false);
+});
+
+test('device-fixed media volume falls back to a dedicated Web Audio gain',()=>{
+  const attach=require('../quizkart-race-music.js').attach;
+  const audio={paused:true,muted:false,get volume(){return 1},set volume(_){},addEventListener(){},play(){this.paused=false},pause(){this.paused=true}};
+  const gain={gain:{value:1},connect(){}};
+  let connected=false;
+  const synth={on:true,start(){},stop(){},ctx:()=>({state:'running',destination:{},createGain:()=>gain,createMediaElementSource:()=>({connect(v){connected=v===gain}})})};
+  attach(synth,{on:true},{hidden:false,addEventListener(){}},()=>audio);
+  synth.setVolume(.4);synth.start();
+  a.equal(connected,true);a.equal(gain.gain.value,.4);
+  synth.setVolume(.6);a.equal(gain.gain.value,.6);
+});

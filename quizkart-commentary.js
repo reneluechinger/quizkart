@@ -66,8 +66,23 @@
       return event;
     };
   }
-  let ui=null,enabled=false,observeRace=tracker(),sample=-Infinity,next=-Infinity,pending=null,cursor={},audible=false,owned=null,speechUntil=0,observedPhase=null,observedPause=false,hideTimer;
-  function bind(){
+  let ui=null,enabled=false,observeRace=tracker(),sample=-Infinity,next=-Infinity,pending=null,cursor={},audible=false,voiceVolume=.88,owned=null,speechUntil=0,observedPhase=null,observedPause=false,hideTimer;
+  function bindLevel(id,outId,storageKey,fallback,apply){
+    const input=document.getElementById(id),out=document.getElementById(outId);
+    if(!input||!out)return;
+    try{
+      const saved=globalThis.localStorage?.getItem(storageKey);
+      if(saved!==null&&saved!==undefined&&saved!==''&&Number.isFinite(Number(saved)))input.value=String(Math.max(0,Math.min(100,Number(saved))));
+      else input.value=String(fallback);
+    }catch{input.value=String(fallback);}
+    function update(persist){
+      const value=Number(input.value);
+      out.value=value+' %';apply(value/100);
+      if(persist)try{globalThis.localStorage?.setItem(storageKey,input.value);}catch{}
+    }
+    input.addEventListener('input',()=>update(true));update(false);
+  }
+  function bind(setMusic){
     if(ui||typeof document==='undefined')return;
     const check=document.getElementById('qkRaceCommentary');
     if(!check)return;
@@ -86,6 +101,8 @@
     globalThis.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoice);
     // Safari sometimes loads its voice list only after the first call.
     refreshVoice();
+    bindLevel('qkCommentaryVolume','qkCommentaryVolumeValue','qk-commentary-volume-v1',88,v=>{voiceVolume=v;if(v===0)silenceSpeech();});
+    bindLevel('qkMusicVolume','qkMusicVolumeValue','qk-host-music-volume-v1',100,v=>setMusic?.(v));
   }
   function refreshVoice(){
     if(!ui)return;
@@ -112,11 +129,11 @@
     clearTimeout(hideTimer);
     hideTimer=setTimeout(()=>{ui.caption.hidden=true;},4100);
     next=now+(event==='test'?1800:6700);
-    if(!audible)return;
+    if(!audible||voiceVolume===0)return;
     const voice=currentVoice(), Speech=globalThis.SpeechSynthesisUtterance;
     if(!voice||typeof Speech!=='function')return;
     const u=new Speech(message);
-    u.voice=voice;u.lang=voice.lang;u.rate=1.02;u.pitch=1;u.volume=.88;
+    u.voice=voice;u.lang=voice.lang;u.rate=1.02;u.pitch=1;u.volume=voiceVolume;
     u.onend=u.onerror=()=>{if(owned===u)owned=null;};
     try{owned=u;speechUntil=now+5900;globalThis.speechSynthesis.speak(u);}catch{owned=null;}
   }

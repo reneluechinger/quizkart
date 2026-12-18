@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
    localStorage.setItem('quizkart-3d','0');
    const voices=[{lang:'de-DE',name:'Deutsch',localService:true},{lang:'de-CH',name:'Schweizer Teststimme',localService:true}];
    const speech={msgs:[],cancelled:0,getVoices:()=>voices,addEventListener(){},cancel(){this.cancelled++;},
-    speak(u){this.msgs.push({text:u.text,lang:u.lang,voice:u.voice.name});setTimeout(()=>u.onend?.(),20);}};
+    speak(u){this.msgs.push({text:u.text,lang:u.lang,voice:u.voice.name,volume:u.volume});setTimeout(()=>u.onend?.(),20);}};
    Object.defineProperty(window,'speechSynthesis',{value:speech});
    Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(t){this.text=t;}}});
   });
@@ -28,8 +28,13 @@ const server=http.createServer((req,res)=>{
   await host.locator('#btnHost').tap();await host.waitForFunction(()=>/bereit/i.test(document.querySelector('#pStatus').textContent));
   await guest.locator('#inName').fill('Testkart');await guest.locator('#inCode').fill((await host.locator('#pCode').textContent()).trim());await guest.locator('#btnJoin').tap();
   await host.waitForFunction(()=>document.querySelector('#pPlayers').textContent.includes('Testkart'));
+  await host.locator('#qkCommentaryVolume').fill('64');
+  await host.locator('#qkMusicVolume').fill('32');
+  a.equal(await host.locator('#qkCommentaryVolumeValue').textContent(),'64 %');
+  a.equal(await host.locator('#qkMusicVolumeValue').textContent(),'32 %');
+  a.equal(await host.evaluate(()=>localStorage.getItem('qk-host-music-volume-v1')),'32');
   await host.locator('#qkRaceCommentary').check();
-  await host.waitForFunction(()=>speechSynthesis.msgs.some(x=>x.text.startsWith('Grüezi')&&x.lang==='de-CH'));
+  await host.waitForFunction(()=>speechSynthesis.msgs.some(x=>x.text.startsWith('Grüezi')&&x.lang==='de-CH'&&x.volume===.64));
   a.equal(await host.locator('#qkRaceCommentaryCaption').isVisible(),true);
   await host.locator('#sBots').fill('0');await host.locator('#sGfx').selectOption('1');
   await host.locator('#btnStart').tap();

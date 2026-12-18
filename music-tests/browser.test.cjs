@@ -27,9 +27,13 @@ const server=http.createServer((req,res)=>{
   a.equal(await p.locator('.qkMusicCredit a').count(),0);
   await p.locator('#sTrack').selectOption('7');
   await p.locator('#sMusic').check();
+  await p.locator('#qkMusicVolume').fill('29');
   await p.locator('#btnStart').click();
   await p.waitForFunction(()=>qkQaAudio.some(a=>a.currentSrc.includes('quizkart-rainbow-edgewurth.m4a')&&a.currentTime>.08));
   if(!await p.locator("#sMusic").isVisible())await p.keyboard.press("h");
+  a.equal(await p.evaluate(()=>qkQaAudio[0].volume),.29);
+  await p.locator('#qkMusicVolume').fill('47');
+  a.equal(await p.evaluate(()=>qkQaAudio[0].volume),.47);
   await p.locator("#sMusic").uncheck();
   await p.waitForFunction(()=>qkQaAudio.some(a=>a.currentSrc.includes('quizkart-rainbow-edgewurth.m4a')&&a.paused));
   await p.locator('#sMusic').check();
