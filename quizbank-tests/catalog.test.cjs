@@ -1,9 +1,10 @@
 const test=require('node:test'),a=require('node:assert/strict'),{build}=require('../quiz-bank.js');
 require('../quiz-bank-data.js');
 const sample=['mechanik-test','N&T','Test','Eine Frage?','Richtig','Falsch','Anders','Noch anders'];
-test('published catalogue maintains 4 sets and answer 1',()=>{
+test('published catalogue maintains 5 sets and answer 1',()=>{
  const b=build(globalThis.QuizKartBankRows);
- a.equal(b.size,4);a.equal([...b.values()].reduce((s,x)=>s+x.questions.length,0),136);
+ a.equal(b.size,5);a.equal([...b.values()].reduce((s,x)=>s+x.questions.length,0),236);
+ a.equal(b.get('allgemeinwissen-3os').questions.length,100);
  a.equal(b.get('weihnachten').questions.length,100);
  a.equal(b.get('mechanik-reibung').questions[0][1],'Haftreibung');
  for (const set of b.values()) for(const [i,l] of set.text.split('\n').entries()) {
