@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build a public Quiz Kart snapshot from a private 'Fragen' tab CSV export."""
-import argparse, csv, json, re
+import argparse, csv, hashlib, json, re
 from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument("csv_export",type=Path)
@@ -36,5 +36,16 @@ if not 1<=len(rows)<=12000:
     p.error("Ein freigegebener Stand braucht 1 bis 12000 Fragen.")
 with (a.out/"quiz-bank.csv").open('w',encoding='utf-8',newline='') as f:
     csv.writer(f,lineterminator='\n').writerows([header[:-1],*rows])
-(a.out/"quiz-bank-data.js").write_text("/* Generierter Freigabestand. Nur freigegebene Übungsfragen. */\nglobalThis.QuizKartBankRows = "+json.dumps(rows,ensure_ascii=False,separators=(',',':'))+";\n",encoding='utf-8')
+bundle = "/* Generierter Freigabestand. Nur freigegebene Übungsfragen. */\nglobalThis.QuizKartBankRows = "+json.dumps(rows,ensure_ascii=False,separators=(',',':'))+";\n"
+(a.out/"quiz-bank-data.js").write_bytes(bundle.encode("utf-8"))
+# A new catalogue URL prevents cached questions from a previous release.
+entry = a.out / "index.html"
+if entry.is_file():
+    version = hashlib.sha256(bundle.encode("utf-8")).hexdigest()[:12]
+    html = entry.read_bytes()
+    html, count = re.subn(rb'(?<=src="\./)quiz-bank-data\.js(?:\?v=[a-zA-Z0-9-]+)?(?=")', f'quiz-bank-data.js?v={version}'.encode(), html)
+    if count != 1:
+        p.error("Erwartete Quizbank-Datei im HTML nicht eindeutig; Cache-URL prüfen.")
+    entry.write_bytes(html)
+
 print(len(rows),"freigegebene Übungsfragen aus",len(questions),"Sets")
