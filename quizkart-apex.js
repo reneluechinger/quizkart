@@ -96,8 +96,22 @@
           }
         }
         g.globalAlpha=1;
+        if(t.rainbow){
+          // The course floats: fill the lower hemisphere with the same star field,
+          // not a flat terrain plane or a mountain backdrop.
+          const cloud=g.createRadialGradient(676,288,24,676,288,192);
+          cloud.addColorStop(0,'#8e61d32c');cloud.addColorStop(1,'#25165300');
+          g.fillStyle=cloud;g.fillRect(472,84,408,408);
+          for(let i=0;i<260;i++){
+            g.globalAlpha=.16+random()*.42;
+            g.fillStyle=i%9===0?'#ffc6e9':i%6===0?'#adf5ff':'#edf4ff';
+            const radius=.86+random()*.92;
+            g.fillRect(random()*W,225+random()*270,radius,radius);
+          }
+          g.globalAlpha=1;
+        }
         const tau=2*Math.PI;
-        t.ridge.forEach((color,j)=>{
+        if(!t.rainbow)t.ridge.forEach((color,j)=>{
           g.beginPath();g.moveTo(0,H);
           for(let x=0;x<=W;x+=4){
             const a=tau*x/W;
@@ -165,6 +179,7 @@
     },mesh);
   }
   function ground(three,mesh,id) {
+    if(id==='n64-rainbow-road'){mesh.visible=false;return mesh;}
     return safe(() => {
       const size=64,[c,g]=canvas(size,size),d=g.createImageData(size,size),tau=Math.PI*2;
       const [kind,,repeat]=retroGround[id]||['',null,9];

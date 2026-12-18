@@ -105,9 +105,31 @@
     }
     return out;
   }
+  // Mark only both existing road surfaces. No drawable mesh through the air.
+  function airLaunchMarks(geom){
+    return (geom.scs||[]).filter(sc=>sc.airOnly).flatMap(sc=>{
+      const marks=[];
+      const p=sc.iA-5,q=sc.iB,pts=geom.pts,step=geom.len/geom.N;
+      const point=(i,x,y)=>{
+        const f=i+x/step,j=Math.floor(f),u=f-j,m=pts[j],n=pts[j+1];
+        const mix=k=>m[k]+(n[k]-m[k])*u;
+        return [mix('x')+mix('nx')*y,mix('h')+.78,mix('y')+mix('ny')*y];
+      };
+      const emit=(i,x0,x1,w,lat,color)=>{
+        for(let x=x0;x<x1;x+=8){
+          const j=Math.min(x+8,x1);
+          marks.push([color,[point(i,x,lat-w),point(i,x,lat+w),point(i,j,lat+w),point(i,j,lat-w)]]);
+        }
+      };
+      emit(p,-33,39,30,sc.offset,0x602668);
+      emit(p,-19,-12,24,sc.offset,0xfcd572);emit(p,2,9,20,sc.offset,0xfcd572);
+      emit(p,24,31,15,sc.offset,0xffefbd);emit(q,0,16,34,sc.landingOffset,0xffde86);
+      return marks;
+    });
+  }
   function mainGap2D(ctx,geom,width,under){
-    if(!geom.mainGap)return;
-    const quads=mainGapQuads(geom,width,under);
+    const quads=[...mainGapQuads(geom,width,under),...(under?[]:airLaunchMarks(geom))];
+    if(!quads.length)return;
     ctx.save();
     for(const [color,q] of quads){
       ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.beginPath();
@@ -116,9 +138,10 @@
     ctx.restore();
   }
   function mainGap3D(T,scene,geom,roadWidth,scale){
-    if(!geom.mainGap)return;
+    const launch=airLaunchMarks(geom);
+    if(!geom.mainGap&&!launch.length)return;
     const pos=[],rgb=[],tint=new T.Color();
-    for(const [color,quad] of [...mainGapQuads(geom,roadWidth,true),...mainGapQuads(geom,roadWidth)]){
+    for(const [color,quad] of [...mainGapQuads(geom,roadWidth,true),...mainGapQuads(geom,roadWidth),...launch]){
       tint.setHex(color);
       for(const n of [0,1,2,0,2,3]){
         const v=quad[n];pos.push(v[0]*scale,v[1]*scale,v[2]*scale);rgb.push(tint.r,tint.g,tint.b);
@@ -128,7 +151,7 @@
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
     g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
     const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
-    m.name='QK race ramp and gap';scene.add(m);
+    m.name=geom.mainGap?'QK race ramp and gap':'QK Rainbow Road launch markers';scene.add(m);
   }
   function authoredRace(c){
     const race=raceFeatures[c.id];
@@ -144,7 +167,9 @@
     return specs.map((c,i)=>({
       id:c.id,name:c.name,level:c.level,cup:groups[Math.floor(i/4)],
       ctrl:c.ctrl.map(p=>p.slice()),profile:c.profile,...authoredRace(c),
-      shortcuts:globalThis.QuizKartN64BranchData?.[c.id],
+      shortcuts:c.id==='n64-rainbow-road'
+        ? [{airOnly:true,a:.287,b:.441,offset:55,landingOffset:55,apex:103,name:'Sternsprung'}]
+        : globalThis.QuizKartN64BranchData?.[c.id],
       gates:[.084,.222,.362,.510,.644,.789,.926]
     }));
   }
@@ -249,7 +274,7 @@
     'n64-dk-jungle-parkway': [131,['junglebrush','rootpile','junglebrush','vinepole'],['canopy','canopy','palm','hut','junglebrush']],
     'n64-yoshi-valley': [140,['fence','scree','brush','routepost'],['ridge','tree','rockwall','egg','brush']],
     'n64-banshee-boardwalk': [140,['pierpost','woodfence','wisp','pierpost'],['lantern','deadwood','rock','wisp','woodfence']],
-    'n64-rainbow-road': [136,['neonpost','sparkles','neonpost','sparkles'],['star','neonarch','sparkles','star']]
+    'n64-rainbow-road': [136,['sparkles','sparkles'],['star','neonarch','sparkles','star']]
   };
   // Geometry is supplied by the engine when the chosen course has alternate lanes.
   // Engine XY and full width are already scaled (unlike the original prop coordinates).
@@ -259,7 +284,8 @@
     let rows=branchCache.get(branches);
     if(!rows){
       rows=[];
-      for(const {pts,W} of branches){
+      for(const {pts,W,airOnly} of branches){
+        if(airOnly)continue;
         if(!Array.isArray(pts)||pts.length<2||!Number.isFinite(W)||W<=0)continue;
         const segments=[];
         for(let i=1;i<pts.length;i++){

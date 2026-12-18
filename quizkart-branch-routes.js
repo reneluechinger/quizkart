@@ -22,6 +22,7 @@
     return [...out,points.at(-1)];
   }
   function compile(spec,main,k){
+    if(spec.airOnly)return compileAir(spec,main,k);
     const {N,pts:line,len:mainLen}=main;
     const iA=Math.round(spec.a*N)%N,iB=Math.round(spec.b*N)%N,span=mod(iB-iA,N);
     if(spec.ctrl?.length<3||span<=0||span>N*.45)return null;
@@ -59,6 +60,76 @@
       rampI0,lipI,holeEnd,step,len,map,side,type:'route',k,route:true,entrance,
       approach:Math.ceil(360*N/mainLen),name:spec.name,respawnI:Math.max(1,mouth+1)};
   }
+  // An optional marked launch to another real road deck. This is not a road
+  // branch: the centreline exists only to map position, flight height and race progress.
+  function compileAir(spec,main,k){
+    const {N,pts:road,len:mainLen}=main;
+    const iA=Math.round(spec.a*N),iB=Math.round(spec.b*N),span=iB-iA;
+    if(iA<1||iB>=N-1||span<N*.035||span>N*.18)return null;
+    const entry=road[iA],exit=road[iB],offset=spec.offset;
+    const start={x:entry.x+entry.nx*offset,y:entry.y+entry.ny*offset,h:entry.h};
+    const landingOffset=clamp(spec.landingOffset||0,-72,72);
+    const end={x:exit.x+exit.nx*landingOffset,y:exit.y+exit.ny*landingOffset,h:exit.h};
+    const length=norm(start,end),tx=(end.x-start.x)/length,ty=(end.y-start.y)/length,nx=-ty,ny=tx;
+    if(length<250||length>1100||length/(mainLen*span/N)>.70||entry.h-exit.h<24)return null;
+    if(tx*entry.tx+ty*entry.ty<.77||tx*exit.tx+ty*exit.ty<.77)return null;
+    const count=Math.ceil(length/8),ang=Math.atan2(ty,tx);
+    const pts=Array.from({length:count+1},(_,i)=>{
+      const t=i/count;
+      return {x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,
+        h:start.h+(end.h-start.h)*t+Math.sin(Math.PI*t)*spec.apex,tx,ty,nx,ny,ang};
+    });
+    // Reject overlaps with other decks in mid-air. The approach/landing
+    // footprints are intentionally on their ordinary roadway.
+    for(let i=Math.floor(count*.18);i<=count*.82;i+=3){
+      const p=pts[i];
+      for(let j=0;j<N;j+=3){
+        if(Math.abs(iA-j)<30||Math.abs(iB-j)<30)continue;
+        if(norm(p,road[j])<125&&p.h-road[j].h<42)return null;
+      }
+    }
+    return {airOnly:true,type:'air-shortcut',k,pts,N:pts.length,iA,iB,span,len:length,
+      map:pts.map((_,i)=>iA+Math.round(span*i/count)),W:68,step:length/count,lipI:-1,
+      entrance:0,mouthA:0,mouthB:count,approach:Math.ceil(150*N/mainLen),
+      offset,landingOffset,entry,exit,start,end,tx,ty,nx,ny,ang,name:spec.name,respawnI:0};
+  }
+  function tryAirLaunch(k,oldX,oldY,sc,inp){
+    if(!sc?.airOnly||k.onSc||k.air||k.hopT>0||k.flyH>0||k.fell||!(inp&1)||k.v<215)return false;
+    if(Math.abs(k.lastIdx-sc.iA)>sc.approach||Math.cos(k.a-sc.ang)<.83)return false;
+    const p=sc.entry,u0=(oldX-p.x)*p.tx+(oldY-p.y)*p.ty,u1=(k.x-p.x)*p.tx+(k.y-p.y)*p.ty;
+    if(!(u0<0&&u1>=0&&u1-u0<30))return false;
+    const f=-u0/(u1-u0),x=oldX+(k.x-oldX)*f,y=oldY+(k.y-oldY)*f;
+    const lat=(x-p.x)*p.nx+(y-p.y)*p.ny;
+    if(Math.abs(lat-sc.offset)>30)return false;
+    // Normal forward launch; no ability to attach from the void or a later road.
+    k.onSc=true;k.scK=sc.k;k.scI=0;k.air=1;k.hopT=0;k.flyH=0;k.fell=0;
+    k.x=x;k.y=y;k.v=Math.max(291,k.v);
+    return true;
+  }
+  function stepAir(k,sc,dt){
+    if(!sc?.airOnly||!k.onSc)return false;
+    if(!k.air||k.fell){k.onSc=false;k.air=0;k.fell=1;return true;}
+    const dx=k.x-sc.start.x,dy=k.y-sc.start.y;
+    const along=dx*sc.tx+dy*sc.ty,side=dx*sc.nx+dy*sc.ny;
+    if(!Number.isFinite(along+side)||along<-46||along>sc.len+22||Math.abs(side)>84){
+      k.onSc=false;k.air=0;k.fell=1;return true;
+    }
+    // Hold the exact terminal branch index for one tick so the normal
+    // checkpoint crossing and snapshot mapping update lastIdx before release.
+    if(along>=sc.len-.01){
+      k.x=sc.end.x;k.y=sc.end.y;k.air=0;k.onSc=false;k.scI=0;
+      k.a=k.mvA=sc.exit.ang;
+      k.epoch=(k.epoch|0)+1;k.repT=null;
+      return true;
+    }
+    const speed=clamp(k.v||0,291,460),s=Math.min(sc.len,Math.max(0,along)+speed*dt);
+    const t=s/sc.len,lat=s===sc.len?0:side*Math.exp(-dt*3.3);
+    k.x=sc.start.x+sc.tx*s+sc.nx*lat;k.y=sc.start.y+sc.ty*s+sc.ny*lat;
+    const delta=Math.atan2(Math.sin(sc.exit.ang-sc.ang),Math.cos(sc.exit.ang-sc.ang));
+    k.a=k.mvA=sc.ang+delta*Math.max(0,t-.75)*4;
+    k.scI=Math.min(sc.N-1,Math.round(s/sc.step));k.v=speed;
+    return true;
+  }
   function candidate(kart,sc,main,nearest,isBot){
     if(!sc.route)return null;
     const n=main.N,center=nearest.i;
@@ -83,5 +154,5 @@
   }
   const indexFromFlags=f=>((f&0x400)?1:0)|((f&0x2000)?2:0);
   const indexFlags=i=>((i&1)?0x400:0)|((i&2)?0x2000:0);
-  return Object.freeze({compile,candidate,indexFromFlags,indexFlags});
+  return Object.freeze({compile,candidate,indexFromFlags,indexFlags,tryAirLaunch,stepAir});
 });
