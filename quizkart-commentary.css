@@ -12,3 +12,7 @@
 .qk-audio-mixer label { display:flex; justify-content:space-between; margin:0; }
 .qk-audio-mixer input[type=range] { min-height:32px; width:100%; padding:0; margin:0; accent-color:#0e7490; }
 .qk-audio-mixer output { font-variant-numeric:tabular-nums; }
+.qk-voice-picker { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:6px; }
+.qk-voice-picker button { white-space:nowrap; min-height:36px; }
+.qk-voice-picker select { width:100%; }
+#qkLeniPrivacy[hidden] { display:none; }

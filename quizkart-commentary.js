@@ -6,6 +6,26 @@
 })(globalThis,()=>{
   'use strict';
   const ADRIAN='Adrian, tue bitte besser ufpasse!';
+  const zueri=Object.freeze({
+    test:['Grüezi mitenand! Jetzt gaht s Ränne gli los.'],
+    start:['Los gaht’s! Alli Karts sind underwägs.','Grüens Liecht. S Fäld fahrt i d erschti Churve.','S Ränne lauft. Luegemer, wär vorne usechunnt.'],
+    lead:['Füehrigswechsel! Da zieht es Kart verbi und übernimmt Platz eis.','Jetzt hämmer e nöii Füehrig. Was für es Überholmanöver!','Vorne wechslet d Füehrig. Das Ränne bliibt offe.','Platz eis wechslet. Jetzt mues mer d Linie halte.','Da isch es Kart verbi. Mir händ e nöii Spitze!'],
+    finalLap:['Letschti Rundi! Jetzt zellt jedi Churve.','D Schlussrundi lauft. Das isch no lang nöd entschide.','E Rundi bliibt. Wär hät no öppis im Tank?'],
+    lastSeconds:['No füfzäh Sekunde. Jetzt zellt jede Meter!','D letschte Sekunde laufe. No einisch alles gäh!'],
+    finish:['S erschte Kart isch im Ziel!','Vorne isch s Ränne entschide. Di andere chömed no.'],
+    done:['S Ränne isch verbi. D Ranglischte staht.','Das wär’s. Jetzt luegemer uf d Ranglischte.'],
+    turbo:['Da zündet öpper de Turbo!','Jetzt chunnt Tempo is Fäld.'],
+    flight:['Da hebt es Kart ab! Wo landet’s?','Jetzt nimmt es de Luftwäg. Das git villicht e Abchürzig.']
+  });
+  function leniVoice(voices){
+    return Array.from(voices||[]).find(v=>/^de[-_]ch$/i.test(v.lang||'')&&/^Microsoft Leni(?: Online \(Natural\))?(?:\s*-\s*.+)?$/i.test(v.name||''))||null;
+  }
+  // The online voice only receives fixed phrases, never the race roster.
+  function dialectMessage(kind,index,dice){
+    const choices=zueri[kind];
+    if(!choices)return '';
+    return choices[index%choices.length]+(kind!=='test'&&dice<.01?' '+ADRIAN:'');
+  }
   const lines={
     start:['Los geht’s! Die Karts sind unterwegs.', 'Grün! Das Feld stürmt in die erste Kurve.',
       'Alles frei. Wer holt sich die Führung?', 'Der Start ist frei. Jetzt zählt die erste Kurve!',
@@ -110,7 +130,7 @@
       return event;
     };
   }
-  let ui=null,enabled=false,observeRace=tracker(),sample=-Infinity,next=-Infinity,pending=null,cursor={},audible=false,voiceVolume=.88,owned=null,speechUntil=0,observedPhase=null,observedPause=false,hideTimer;
+  let ui=null,profile='local',enabled=false,observeRace=tracker(),sample=-Infinity,next=-Infinity,pending=null,cursor={},audible=false,voiceVolume=.88,owned=null,speechUntil=0,observedPhase=null,observedPause=false,hideTimer;
   function bindLevel(id,outId,storageKey,fallback,apply){
     const input=document.getElementById(id),out=document.getElementById(outId);
     if(!input||!out)return;
@@ -131,8 +151,22 @@
     const check=document.getElementById('qkRaceCommentary');
     if(!check)return;
     const row=document.getElementById('qkRaceCommentaryRow'), status=document.getElementById('qkRaceCommentaryStatus'),
-      caption=document.getElementById('qkRaceCommentaryCaption');
-    ui={check,row,status,caption};row.hidden=false;
+      caption=document.getElementById('qkRaceCommentaryCaption'), picker=document.getElementById('qkCommentaryVoice'),
+      preview=document.getElementById('qkCommentaryVoicePreview'), privacy=document.getElementById('qkLeniPrivacy');
+    ui={check,row,status,caption,picker,preview,privacy};row.hidden=false;
+    try{if(globalThis.localStorage?.getItem('qk-commentary-voice-v1')==='leni')profile='leni';}catch{}
+    if(picker){
+      picker.value=profile;
+      picker.addEventListener('change',()=>{
+        profile=picker.value==='leni'?'leni':'local';
+        try{globalThis.localStorage?.setItem('qk-commentary-voice-v1',profile);}catch{}
+        stop();next=-Infinity;refreshVoice();
+      });
+    }
+    preview?.addEventListener('click',()=>{
+      audible=document.getElementById('sSound')?.checked!==false;
+      stop();refreshVoice();announce('test',performance.now());
+    });
     check.addEventListener('change',()=>{
       enabled=check.checked;
       stop();observeRace=tracker();sample=next=-Infinity;observedPhase=null;observedPause=false;
@@ -151,12 +185,20 @@
   function refreshVoice(){
     if(!ui)return;
     const voice=currentVoice();
+    if(ui.privacy)ui.privacy.hidden=profile!=='leni';
+    if(profile==='leni'){
+      ui.status.textContent=voice?'Microsoft Leni ist verfügbar. Vergleiche die Hörprobe mit OneNote.':'Leni wird in diesem Browser nicht angeboten. Versuche es am Host in Microsoft Edge. Bis dahin bleibt der Kommentar als Text.';
+      return;
+    }
     const swiss=voice&&/^de[-_]ch$/i.test(voice.lang);
     ui.status.textContent=voice?(swiss?'Lokale Schweizer Stimme: ':'Lokale deutsche Ersatzstimme: ')+voice.name:
       'Keine lokale deutsche Stimme gefunden. Der Kommentar erscheint als Text.';
   }
   function currentVoice(){
-    try{return chooseVoice(globalThis.speechSynthesis?.getVoices());}catch{return null;}
+    try{
+      const voices=globalThis.speechSynthesis?.getVoices();
+      return profile==='leni'?leniVoice(voices):chooseVoice(voices);
+    }catch{return null;}
   }
   function silenceSpeech(){
     if(owned){owned=null;try{globalThis.speechSynthesis?.cancel();}catch{}}
@@ -171,15 +213,18 @@
     const i=cursor[kind]||0;cursor[kind]=i+1;
     const Speech=globalThis.SpeechSynthesisUtterance, voice=audible&&voiceVolume>0?currentVoice():null;
     const canSpeak=Boolean(voice)&&typeof Speech==='function';
-    const message=messageFor(event,names,i,Math.random,canSpeak);
+    const dice=canSpeak&&kind!=='test'?Math.random():1;
+    const message=messageFor(event,names,i,()=>dice,canSpeak);
+    const spoken=profile==='leni'?dialectMessage(kind,i,dice):message;
     ui.caption.textContent=message;ui.caption.hidden=false;
     clearTimeout(hideTimer);
     hideTimer=setTimeout(()=>{ui.caption.hidden=true;},4100);
     next=now+(kind==='test'?1800:kind==='lead'?4500:5800);
     if(!canSpeak)return;
-    const u=new Speech(message);
+    const u=new Speech(spoken);
     u.voice=voice;u.lang=voice.lang;u.rate=1.02;u.pitch=1;u.volume=voiceVolume;
-    u.onend=u.onerror=()=>{if(owned===u)owned=null;};
+    u.onend=()=>{if(owned===u)owned=null;};
+    u.onerror=()=>{if(owned!==u)return;owned=null;if(profile==='leni')ui.status.textContent='Leni konnte nicht sprechen. Prüfe die Internetverbindung im Host-Browser.';};
     try{owned=u;speechUntil=now+5900;globalThis.speechSynthesis.speak(u);}catch{owned=null;}
   }
   function observe(snapshot,soundOn=true,names){
@@ -205,5 +250,5 @@
       const call=pending.event;pending=null;announce(call,now,names);
     }
   }
-  return Object.freeze({bind,observe,chooseVoice,tracker,messageFor});
+  return Object.freeze({bind,observe,chooseVoice,leniVoice,dialectMessage,tracker,messageFor});
 });

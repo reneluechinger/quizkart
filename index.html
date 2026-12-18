@@ -207,8 +207,8 @@
 <script src="./quiz-top3.js"></script>
 <link rel="stylesheet" href="./quizkart-garage.css?v=2">
 <script src="./quizkart-garage.js?v=2"></script>
-<link rel="stylesheet" href="./quizkart-commentary.css?v=2">
-<script src="./quizkart-commentary.js?v=3-pole"></script>
+<link rel="stylesheet" href="./quizkart-commentary.css?v=3-leni">
+<script src="./quizkart-commentary.js?v=4-leni"></script>
 </head>
 <body>
 
@@ -368,7 +368,17 @@
       <small class="qkMusicCredit">Musik: «Rainbow Road (Mario Kart 64)» · Kenta Nagata · MIDI-Arrangement: Edgewurth</small>
       <div id="qkRaceCommentaryRow" hidden>
         <label class="chk"><input type="checkbox" id="qkRaceCommentary" aria-describedby="qkRaceCommentaryStatus"> 🎙 Rennkommentar an diesem Gerät</label>
-        <small class="note" id="qkRaceCommentaryStatus"></small>
+        <div class="qk-voice-picker">
+          <div><label for="qkCommentaryVoice">Kommentatorstimme</label>
+            <select id="qkCommentaryVoice">
+              <option value="local">Bisherige lokale Stimme</option>
+              <option value="leni">Microsoft Leni · Züridütsch (online)</option>
+            </select>
+          </div>
+          <button id="qkCommentaryVoicePreview" type="button" class="sec small">Hörprobe</button>
+        </div>
+        <small class="note" id="qkRaceCommentaryStatus" role="status"></small>
+        <small class="note" id="qkLeniPrivacy" hidden>Die Online-Stimme erhält nur feste Kommentartexte. Rennnamen bleiben in der Einblendung.</small>
         <div class="qk-audio-mixer">
           <label for="qkCommentaryVolume">Kommentar <output id="qkCommentaryVolumeValue" for="qkCommentaryVolume">88 %</output></label>
           <input id="qkCommentaryVolume" type="range" min="0" max="100" step="1" value="88">

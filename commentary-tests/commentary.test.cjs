@@ -55,3 +55,15 @@ test('exact names from the on-screen roster, generic fallbacks, and a one-percen
   const hits=Array.from({length:1000},(_,i)=>messageFor('start',names,0,()=>i/1000)).filter(x=>x.includes('Adrian'));
   assert.equal(hits.length,10);
 });
+
+test('Leni mode matches her exact Swiss voice; Zurich speech comes from fixed lines only',()=>{
+  const {leniVoice,dialectMessage}=require('../quizkart-commentary.js');
+  const leni={lang:'de-CH',name:'Microsoft Leni Online (Natural) - German (Switzerland)',localService:false};
+  const local={lang:'de-CH',name:'Schweizer Teststimme',localService:true};
+  const wrong={lang:'de-DE',name:leni.name,localService:false};
+  assert.equal(leniVoice([local,wrong,leni]),leni);
+  assert.equal(leniVoice([local,wrong]),null);
+  assert.match(dialectMessage('lead',0,.99),/Füehrigswechsel/);
+  assert.doesNotMatch(dialectMessage('test',0,0),/Adrian/);
+  assert.match(dialectMessage('lead',0,.009),/Adrian, tue bitte besser ufpasse!$/);
+});
