@@ -133,3 +133,19 @@ test('same-origin server: 24 real sockets, guest/teacher reconnect, permissions,
   await guests[1].awaitMsg(m=>m.t==='res'&&m.list.length===24);
   await resum.awaitMsg(m=>m.type==='state'&&m.results?.length===24);
 });
+
+test('item pickup in Power-ups-only gives an allowed item at driving speed; default quiz still stops and asks',()=>{
+  const card={q:'2 + 2?',answers:['4','3','5','6']};
+  for(const only of [true,false]){
+    const {engine:e}=createEngine(), messages=[];
+    e.addPlayer('Test','wall-fixture',m=>messages.push(m));
+    e.startRace(only?[]:[card],4,0,5,['turbo'],only?0:10,0);
+    const k=e.karts[0]; k.v=230;
+    e.pickup(k);
+    assert.equal(k.state,only?'race':'question');
+    assert.equal(k.v,only?230:0);
+    assert.equal(k.item,only?'turbo':null);
+    assert.equal(messages.some(m=>m.t==='q'),!only);
+    assert.equal(e.qCooldown,only?0:10);
+  }
+});

@@ -15,6 +15,21 @@ const key='test-key-browser-racing-2026';
     await context.addInitScript(mode=>{if(/^https?:/.test(location.protocol))localStorage.setItem('quizkart-3d',mode&&new URLSearchParams(location.search).has('room')?'1':'0');},process.env.QK_RACE_3D==='1');
     const exceptions=[];
     const install=page=>page.on('pageerror',e=>exceptions.push(e.message));
+    if(process.env.QK_POWER_ONLY==='1'){
+      const soloContext=await browser.newContext({viewport:{width:1024,height:768}});
+      await soloContext.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
+      const solo=await soloContext.newPage();install(solo);
+      await solo.goto(base);await solo.locator('#btnSolo').click();
+      await solo.locator('#sTrack').selectOption('5');await solo.locator('#sBots').fill('1');
+      await solo.locator('#sFreq').selectOption('0');
+      await solo.locator('#btnStart').click();
+      await solo.keyboard.down('ArrowUp');
+      try {
+        await solo.waitForFunction(()=>document.querySelector('#qBox.hidden')&&!document.querySelector('#itemHint').textContent.includes('leer'),null,{timeout:14000});
+      } finally { await solo.keyboard.up('ArrowUp'); }
+      await soloContext.close();
+      console.log('Power-ups-only: solo gate pickup, no question.');
+    }
     const host=await context.newPage();install(host);
     await host.goto(base);await host.locator('#btnHost').click();
     await host.getByLabel('Lehrpersonen-Schlüssel').fill(key);
@@ -38,12 +53,28 @@ const key='test-key-browser-racing-2026';
     await host.locator('#sTrack').selectOption('5');
     await host.locator('#sBots').fill('4');
     await host.locator('#sSet').selectOption('quizbank:allgemeinwissen-3os');
+    if(process.env.QK_POWER_ONLY==='1'){
+      await host.getByLabel('Quiz und Power-ups').selectOption({label:'Nur Power-ups (ohne Fragen)'});
+      assert.equal(await host.locator('#sSet').isDisabled(),true);
+      await host.locator('#sFreq').selectOption('10');
+      assert.equal(await host.locator('#sSet').inputValue(),'quizbank:allgemeinwissen-3os');
+      await host.locator('#sFreq').selectOption('0');
+    }
     await host.locator('#btnStart').click();
     try {await guest.waitForFunction(()=>!document.querySelector('#qkTop3').hidden,null,{timeout:25000});}
     catch(e){console.error('Race view',record.get('s')?.ph,record.get('s')?.rt,await guest.locator('#overlay').textContent(),exceptions);throw e;}
     const id=record.get('welcome').id;
     assert.equal(record.get('s').tr,5);
     assert.equal(record.get('s').k.length,5);
+    if(process.env.QK_POWER_ONLY==='1'){
+      await guest.evaluate(()=>document.activeElement?.blur());
+      await guest.keyboard.down('ArrowUp');
+      try {
+        await guest.waitForFunction(()=>document.querySelector('#qBox.hidden')&&!document.querySelector('#itemHint').textContent.includes('leer'),null,{timeout:14000});
+      } finally { await guest.keyboard.up('ArrowUp'); }
+      assert.ok(!record.has('q'));
+      console.log('Power-ups-only: actual gate pickup while driving; no question on real WebSocket.');
+    }
     const late=await context.newPage();install(late);
     await late.goto(base+'/?room='+code);
     await late.locator('#inName').fill('Spätstart');

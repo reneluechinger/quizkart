@@ -87,7 +87,7 @@ function createRaceServer({
       e.gfx=int(a[7],0,2,0);
       e.startRace(q,int(a[1],1,40,4),bots,int(a[3],0,room.tracks-1,0),
         Array.isArray(a[4])?a[4].filter(x=>room.allowed.includes(x)):room.allowed,
-        int(a[5],5,15,10),int(a[6],0,1800,0));
+        (!q.length && a[5]===0) ? 0 : int(a[5],5,15,10),int(a[6],0,1800,0));
     }else if(m.cmd==='pause'&&inRace) e.paused=m.value===true;
     else if(m.cmd==='lobby') e.toLobby();
     else if(m.cmd==='finish'&&inRace){e.paused=false;e.finish();}
