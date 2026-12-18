@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
     await p.goto('http://127.0.0.1:'+server.address().port);
     await p.locator('#btnSolo').click();
     const options=await p.locator('#sTrack option').allTextContents();
-    assert.equal(options.length,6);
+    assert.equal(options.length,22);
     assert.equal(options[5],'Dust Bowl Arena (mittel)');
     await p.locator('#sTrack').selectOption('5');
     const model=await p.evaluate(()=>{const {pts,N,len,kickers}=window.stadiumTestTrack;

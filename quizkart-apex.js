@@ -27,7 +27,7 @@
       ridge:['#a45963','#814052','#61384c'], bottom:'#9c625b', sun:'#ffd19d',
       road:'#403945', near:'#fff0c4', far:'#ff935e', grass:'#947158', curb:'#e9794e' },
   };
-  const choose = id => themes[id] || themes.wiese;
+  const choose = id => themes[id] || globalThis.QuizKartN64?.visual(id) || themes.wiese;
   let active = null;
   function safe(fn, fallback) {
     try { return fn(); } catch (err) {
@@ -108,6 +108,8 @@
       const size=128,[surface,ctx]=canvas(size,size),data=ctx.createImageData(size,size);
       let seed=7521;
       const fast=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>24);
+      const rainbow=choose(id).rainbow;
+      const rain=[[252,165,163],[253,208,145],[249,228,160],[174,219,185],[151,214,232],[181,177,236],[220,172,228]];
       const arr=data.data, grain=(x,y)=>{
         const roadEdge=Math.pow(Math.abs((x+.5)/size*2-1),3);
         const patch=Math.sin(y*Math.PI/32)*Math.sin(x*Math.PI/37)*5;
@@ -118,7 +120,9 @@
       };
       for(let y=0;y<size;y++)for(let x=0;x<size;x++){
         const off=(y*size+x)*4,v=grain(x,y);
-        arr[off]=arr[off+1]=arr[off+2]=v;arr[off+3]=255;
+        if(rainbow){const col=rain[Math.min(6,Math.floor(x/size*7))];for(let j=0;j<3;j++)arr[off+j]=Math.round(col[j]*v/255);}
+        else arr[off]=arr[off+1]=arr[off+2]=v;
+        arr[off+3]=255;
       }
       ctx.putImageData(data,0,0);
       const tex=new three.CanvasTexture(surface);
@@ -135,6 +139,7 @@
       }
       mesh.geometry.setAttribute('uv',new three.BufferAttribute(uv,2));
       mesh.material.map=tex;
+      if(rainbow)mesh.material.color.set('#ffffff');
       mesh.material.needsUpdate=true;
       return mesh;
     },mesh);
