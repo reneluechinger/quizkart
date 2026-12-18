@@ -1,0 +1,46 @@
+/* Real host UI with a fake OS speech voice, no external speech service. */
+const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const a=require('node:assert/strict'),{chromium}=require('playwright-core');
+const root=path.join(__dirname,'..'),mock=require('../garage-tests/peer-fixture.cjs');
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.m4a':'audio/mp4'};
+const server=http.createServer((req,res)=>{
+ const u=new URL(req.url,'http://localhost').pathname,p=path.join(root,u==='/'?'index.html':u);
+ if(!p.startsWith(root+path.sep)||!mime[path.extname(p)]||!fs.existsSync(p))return res.writeHead(404).end();
+ res.setHeader('Content-Type',mime[path.extname(p)]);res.end(fs.readFileSync(p));
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--disable-background-timer-throttling']});
+ try{
+  const c=await b.newContext({hasTouch:true,viewport:{width:1100,height:800}});
+  await c.route('https://unpkg.com/**',r=>r.request().url().includes('peerjs')?r.fulfill({contentType:'text/javascript',body:mock}):r.abort());
+  await c.addInitScript(()=>{
+   localStorage.setItem('quizkart-3d','0');
+   const voices=[{lang:'de-DE',name:'Deutsch',localService:true},{lang:'de-CH',name:'Schweizer Teststimme',localService:true}];
+   const speech={msgs:[],cancelled:0,getVoices:()=>voices,addEventListener(){},cancel(){this.cancelled++;},
+    speak(u){this.msgs.push({text:u.text,lang:u.lang,voice:u.voice.name});setTimeout(()=>u.onend?.(),20);}};
+   Object.defineProperty(window,'speechSynthesis',{value:speech});
+   Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(t){this.text=t;}}});
+  });
+  const err=[];
+  async function newPage(){const p=await c.newPage();p.on('pageerror',e=>err.push(e.message));await p.goto('http://127.0.0.1:'+server.address().port);return p;}
+  const host=await newPage(),guest=await newPage();
+  await host.locator('#btnHost').tap();await host.waitForFunction(()=>/bereit/i.test(document.querySelector('#pStatus').textContent));
+  await guest.locator('#inName').fill('Testkart');await guest.locator('#inCode').fill((await host.locator('#pCode').textContent()).trim());await guest.locator('#btnJoin').tap();
+  await host.waitForFunction(()=>document.querySelector('#pPlayers').textContent.includes('Testkart'));
+  await host.locator('#qkRaceCommentary').check();
+  await host.waitForFunction(()=>speechSynthesis.msgs.some(x=>x.text.startsWith('Grüezi')&&x.lang==='de-CH'));
+  a.equal(await host.locator('#qkRaceCommentaryCaption').isVisible(),true);
+  await host.locator('#sBots').fill('0');await host.locator('#sGfx').selectOption('1');
+  await host.locator('#btnStart').tap();
+  await host.waitForFunction(()=>speechSynthesis.msgs.some(x=>/Los geht/.test(x.text)),null,{timeout:12500});
+  a.equal(await guest.evaluate(()=>speechSynthesis.msgs.length),0,'no forced guest audio');
+  a.equal(await guest.locator('#qkRaceCommentaryRow').isVisible(),false);
+  await host.locator('#btnFinish').tap();
+  await host.waitForFunction(()=>speechSynthesis.msgs.some(x=>/Rangliste/.test(x.text)),null,{timeout:13500});
+  await host.locator('#qkRaceCommentary').uncheck();
+  a.equal(await host.locator('#qkRaceCommentaryCaption').isVisible(),false);
+  a.deepEqual(err,[]);
+  console.log('Host touch: Swiss voice choice, audible test/start/results, guest stays quiet, disable hides captions.');
+ }finally{await b.close();server.close();}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});
