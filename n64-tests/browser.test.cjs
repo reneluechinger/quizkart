@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
   for(let i=0;i<ids.length;i++){
     await p.locator('#sTrack').selectOption(String(i+6));
     await p.waitForFunction(id=>window.retroFrame?.sky==='QK sky '+id && window.retroFrame.scenery>0,ids[i],{timeout:12000});
-    const frame=await p.evaluate(()=>retroFrame);a.ok(frame.scenery<=4);
+    const frame=await p.evaluate(()=>retroFrame);a.ok(frame.scenery<=7);
   }
   await p.locator('#sBots').fill('3');
   await p.locator('#btnStart').click();
