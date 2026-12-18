@@ -1,0 +1,8 @@
+{
+  "name": "quizkart-race-server",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=22" },
+  "scripts": {"start":"node server.cjs", "test":"node --test server.test.cjs"},
+  "dependencies": {"ws":"8.21.0","three":"0.128.0"}
+}

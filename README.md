@@ -18,3 +18,12 @@ Die Grafikmodernisierung ist separat vom Netzcode. [Handoff mit Grenzen, Tests u
 
 ## Üben nach Thema
 Öffne [Quiz Kart](https://reneluechinger.github.io/quizkart/) und wähle ein Set im Trainingsbereich. Zum Beispiel: [Hebel üben](https://reneluechinger.github.io/quizkart/?set=mechanik-hebel). Hinweise zur Pflege stehen im [Quizbank-Handoff](HANDOFF-QUIZBANK.md).
+
+## Separater Rennserver (optional)
+
+Für Klassenrennen mit bis zu 24 Karts gibt es neben GitHub Pages einen
+servergestützten Modus. Der Server berechnet Rennen und Quiz, der Browser
+steuert und zeichnet. Die Klasse verbindet sich mit dem Server statt mit dem
+Lehrerbrowser. Der bestehende GitHub-Pages-Link bleibt der WebRTC-Rückfall.
+
+[Start, Hosting und Claude-Handoff](HANDOFF-RENN-SERVER.md)
