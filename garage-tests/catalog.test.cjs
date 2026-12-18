@@ -17,3 +17,12 @@ test('storage validates, survives a reload, and can fail safely',()=>{
   assert.equal(garage.store(selection,blocked),false);
   assert.equal(garage.load(blocked),null);
 });
+
+test('six curated skins include valid, distinct combinations and keep the existing saved format',()=>{
+  assert.equal(garage.presets.length,6);
+  assert.equal(new Set(garage.presets.map(garage.signature)).size,6);
+  for(const {name,...parts} of garage.presets) {
+    assert.ok(name.length>2);
+    assert.deepEqual(garage.sanitize(parts),parts);
+  }
+});

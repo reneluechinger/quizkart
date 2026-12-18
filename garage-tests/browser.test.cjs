@@ -50,6 +50,18 @@ const serve=http.createServer((req,res)=>{
     console.log('joined portrait');
     const garage=p.locator('#overlay .qk-garage'), preview=garage.locator('canvas');
     await garage.locator('summary').tap();
+    const tiles=garage.locator('[data-livery]');
+    assert.equal(await tiles.count(),6);
+    const skinPreviews=[];
+    for(const tile of await tiles.all()){
+      await tile.tap();
+      assert.equal(await tile.getAttribute('aria-pressed'),'true');
+      assert.ok((await tile.boundingBox()).height>=44);
+      skinPreviews.push(await preview.evaluate(c=>c.toDataURL()));
+    }
+    assert.equal(new Set(skinPreviews).size,6,'six distinct rendered showroom skins');
+    if(process.env.QK_GARAGE_SCREENSHOT)await garage.screenshot({path:process.env.QK_GARAGE_SCREENSHOT});
+    await garage.getByRole('button',{name:'Standard-Kart'}).tap();
     const parts=garage.locator('select');
     assert.equal(await parts.count(),5);
     for(const part of await parts.all()) {
@@ -81,7 +93,7 @@ const serve=http.createServer((req,res)=>{
     await p.waitForFunction(()=>qkRenderProbe.flat>0);
     await p.locator('#modeBtn').tap();
     console.log('3d switched');
-    await p.waitForFunction(()=>qkRenderProbe.models.some(m=>m.parts>=16&&m.sticker));
+    await p.waitForFunction(()=>qkRenderProbe.models.some(m=>m.parts>=8&&m.parts<=10&&m.sticker));
     assert.equal(await host.evaluate(()=>qkRenderProbe.flat+qkRenderProbe.models.length),0,'host cannot see client-only cosmetics');
     const reload=await page();
     console.log('reload verified');
