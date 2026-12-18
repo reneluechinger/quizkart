@@ -1,11 +1,21 @@
-/* Browser-only tournament. All heats use the same stock track and PeerJS room. */
+/* Browser-only tournament. All heats in a round share one track and PeerJS room. */
 (function(root){
   'use strict';
   const active=e=>e.phase==='race'||e.phase==='countdown';
   const seconds=()=>performance.now()/1000;
   const field=id=>document.getElementById(id);
   const playerFields=new Set(['sendFast','busy','qkSnapV1','qkSnap24']);
-  function attach(base,factory,{localId=()=>null}={}){
+  // Draw without repeats until the deck is exhausted; never repeat the previous round.
+  function courseRotation(options, first, random){
+    const pool=[...new Set([...options].filter(o=>!o.disabled&&/^\d+$/.test(o.value)).map(o=>Number(o.value)))];
+    let last=first,remaining=pool.filter(id=>id!==first);
+    return ()=>{
+      if(!remaining.length)remaining=pool.filter(id=>id!==last);
+      if(remaining.length)last=remaining.splice(Math.floor(random()*remaining.length),1)[0];
+      return last;
+    };
+  }
+  function attach(base,factory,{localId=()=>null,random=Math.random}={}){
     const bracket=root.QuizKartTournamentBracket;
     const mode=field('qkPeerTournamentMode'), panel=field('qkPeerTournamentPanel');
     if(!bracket||!mode||!panel||document.querySelector('meta[name="quizkart-race-server"]'))return base;
@@ -23,7 +33,8 @@
     const ready=()=>t&&!t.champion&&t.heats.every(l=>l.bye||l.e.phase==='results');
     function update(){
       const shown=selected(), rows=lanes().map(l=>({id:l.id,label:l.label,members:[...l.members].map(name),rank:ranking(l).map(name),done:l.bye||l.e.phase==='results'}));
-      const title=t?(t.champion?'🏆 '+name(t.champion)+' gewinnt das Turnier':suffix(t.heats[0])):'';
+      const courseName=t&&[...track.options].find(o=>Number(o.value)===t.course)?.textContent;
+      const title=t?(t.champion?'🏆 '+name(t.champion)+' gewinnt das Turnier':suffix(t.heats[0])+(courseName?' · '+courseName:'')):'';
       const key=JSON.stringify([title,shown?.id,rows,ready(),localId()]);
       if(key===viewKey)return;
       viewKey=key;
@@ -58,8 +69,10 @@
     function startLane(l){
       const {e}=l,o=t.options;
       for(const id of l.members){put(l,id);if(e.players.has(id))e.players.get(id).online=true;notice(l,id);}
-      e.snapN=seq;e.gfx=o.gfx;l.epoch=++t.generation*256;
-      e.startRace(o.questions,l.kind==='groups'?o.laps:2,0,o.track,o.items,o.cooldown,l.kind==='groups'?o.time:0);
+      // A reused consolation lane can restart while still in countdown.
+      // Force its first snapshot onto the reliable transition path even then.
+      e.snapN=seq;e.qkSentPhase=null;e.gfx=o.gfx;l.epoch=++t.generation*256;
+      e.startRace(o.questions,l.kind==='groups'?o.laps:2,0,t.course,o.items,o.cooldown,l.kind==='groups'?o.time:0);
       for(const id of l.members){
         const p=e.players.get(id),k=e.kart(id);
         if(k)k.epoch=l.epoch;
@@ -75,34 +88,42 @@
       });
       t.selected=t.heats.find(l=>!l.bye)?.id;
       for(const l of t.heats)startLane(l);
+      // Track geometry is shared by all host lanes. Move the shared consolation race
+      // to the same course now, rather than continuing an old-grid simulation on it.
+      if(t.loser&&t.round>0)startLane(t.loser);
     }
-    function eliminated(ids){
+    function eliminated(ids,defer=false){
       const fresh=ids.filter(id=>!t.eliminated.has(id));
       if(!fresh.length)return;
       for(const id of fresh)t.eliminated.add(id);
-      if(!t.loser){t.loser=lane(fresh,'Loser-Bracket','losers');startLane(t.loser);return;}
+      if(!t.loser){t.loser=lane(fresh,'Loser-Bracket','losers');if(!defer)startLane(t.loser);return;}
       const l=t.loser;
       for(const id of fresh){
-        l.members.add(id);t.assigned.set(id,l);put(l,id);notice(l,id);
+        l.members.add(id);t.assigned.set(id,l);put(l,id);
+        if(defer)continue;
+        notice(l,id);
         const p=l.e.players.get(id);
         if(p&&active(l.e)){l.e.lateJoinKart(p);const k=l.e.kart(id);if(k){k.epoch=l.epoch;k.offline=!p.online;}}
       }
-      if(active(l.e))l.e.sendRoster();else startLane(l);
+      if(!defer){if(active(l.e))l.e.sendRoster();else startLane(l);}
+    }
+    function nextStage(rows){
+      t.round++;t.course=t.nextCourse();stage(rows,'duels');
     }
     function advance(){
       if(!ready())return;
       const rows=t.heats.map(ranking);
       if(!t.round){
         for(const row of rows)row.slice(0,2).forEach((id,i)=>t.seeds.set(id,i+1));
-        eliminated(rows.flatMap(row=>row.slice(2)));
-        t.round++;stage(bracket.firstDuels(rows),'duels');
+        eliminated(rows.flatMap(row=>row.slice(2)),true);
+        nextStage(bracket.firstDuels(rows));
       }else{
         const survivors=rows.map(r=>r[0]).filter(Boolean);
-        eliminated(rows.flatMap(r=>r.slice(1)));
+        eliminated(rows.flatMap(r=>r.slice(1)),survivors.length>1);
         if(survivors.length===1){
           t.champion=survivors[0];
           for(const id of base.players.keys())send(id,{t:'qkPeerTournament',text:'🏆 '+name(t.champion)+' gewinnt das Turnier'});
-        }else{t.round++;stage(bracket.nextDuels(survivors,t.seeds,t.byes),'duels');}
+        }else nextStage(bracket.nextDuels(survivors,t.seeds,t.byes));
       }
       update();base.onChange();
     }
@@ -110,13 +131,13 @@
     const roster=base.sendRoster.bind(base);
     base.sendRoster=()=>{if(!t)roster();};
     const hooks={
-      startRace(questions,laps,bots,track,items,cooldown,time){
+      startRace(questions,laps,bots,course,items,cooldown,time){
         if(t)return;
-        if(!mode.checked)return base.startRace(questions,laps,bots,track,items,cooldown,time);
+        if(!mode.checked)return base.startRace(questions,laps,bots,course,items,cooldown,time);
         const players=[...base.players.values()].filter(p=>p.online);
         if(players.length<4){field('pRaceMsg').textContent='Fürs Turnier braucht es 4 bis 24 menschliche Mitfahrende.';return;}
         seq=base.snapN||0;
-        t={options:{questions,laps,track,items,cooldown,time,gfx:base.gfx},profiles:new Map(players.map(p=>[p.pid,{pid:p.pid,name:p.name,color:p.color,token:p.token,online:false}])),names:new Map(players.map(p=>[p.pid,p.name])),
+        t={course,nextCourse:courseRotation(track.options,course,random),options:{questions,laps,items,cooldown,time,gfx:base.gfx},profiles:new Map(players.map(p=>[p.pid,{pid:p.pid,name:p.name,color:p.color,token:p.token,online:false}])),names:new Map(players.map(p=>[p.pid,p.name])),
           serial:0,generation:0,round:0,heats:[],loser:null,assigned:new Map(),byes:new Map(),seeds:new Map(),eliminated:new Set(),champion:null};
         stage(bracket.groupPlayers(players.map(p=>p.pid)),'groups');update();base.onChange();
       },
