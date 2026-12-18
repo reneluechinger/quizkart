@@ -12,6 +12,8 @@ const {execFileSync} = require('node:child_process');
 const repo = path.join(__dirname, '..');
 const legacy = process.env.QK_LEGACY_HTML ? fs.readFileSync(process.env.QK_LEGACY_HTML) :
   execFileSync('git', ['show', '0d873adfb636e0b74a696aeb119b9d50ae9cf8c6:index.html'], {cwd:repo,maxBuffer:2e6});
+const CLASSROOM = process.env.QK_CLASSROOM === '1';
+const KARTS = CLASSROOM ? 24 : 20;
 const patched = fs.readFileSync(path.join(repo,'index.html'));
 const codec = fs.readFileSync(path.join(repo,'quizkart-netlite.js'));
 const mock = String.raw`
@@ -20,6 +22,7 @@ let i=0;
 const channels=new BroadcastChannel('qk-test');
 const connections=new Map();
 const peers=new Map();
+netProbe.peerIds=()=>[...peers.keys()];
 const peerId=()=>crypto.randomUUID();
 function wire(event){channels.postMessage(event);}
 class Emitter {
@@ -130,9 +133,36 @@ async function run(){
     const p=await guest(h,'/new','Neu');
     const old=await guest(h,'/old','Alt');
     const off=await guest(h,'/new?nofast','Fallback');
-    await starts(h,17,process.env.QK_TRACK);
-    try {await p.waitForFunction(()=>netProbe.receive.some(({d})=> d instanceof ArrayBuffer &&
-      QuizKartNetLite.unpack(d)?.ph==='race' && QuizKartNetLite.unpack(d)?.k.length===20),{},{timeout:12000});}
+    let priorV1Link;
+    if (CLASSROOM) {
+      const destination=await h.evaluate(()=>netProbe.peerIds()[0]);
+      // Use the same peer-open/admission path as the three UI-driven players.
+      // Synthetic passengers don't render or drive; one advertises original v1 only.
+      priorV1Link=await p.evaluate(destination=>{
+        const peer=new Peer(); const links=[];
+        for (let i=1;i<=21;i++) {
+          const metadata={name:'Klasse '+String(i).padStart(2,'0'),token:crypto.randomUUID(),qkSnap:1};
+          if(i!==1) metadata.qkSnapMax=24;
+          links.push(peer.connect(destination,{metadata,reliable:true}));
+        }
+        return links[0].id;
+      },destination);
+      await h.waitForFunction(()=>document.querySelector('#pCount').textContent.trim()==='24');
+      const refusedLink=await p.evaluate(destination=>{
+        window.extraJoinReason=null;
+        const link=new Peer().connect(destination,{metadata:{name:'Überzählige Person',token:crypto.randomUUID(),qkSnap:1,qkSnapMax:24},reliable:true});
+        link.on('data',m=>{if(m?.reason) window.extraJoinReason=m.reason;});return link.id;
+      },destination);
+      assert.ok(refusedLink);
+      await p.waitForFunction(()=>window.extraJoinReason==='full');
+      assert.equal((await h.locator('#pCount').textContent()).trim(),'24');
+      assert.ok(!(await h.locator('#pPlayers').textContent()).includes('Überzählige Person'));
+      await h.locator('#sDrive').click();
+      assert.equal(await h.locator('#sDrive').isChecked(),false);
+    }
+    await starts(h,CLASSROOM?0:17,process.env.QK_TRACK);
+    try {await p.waitForFunction(karts=>netProbe.receive.some(({d})=> d instanceof ArrayBuffer &&
+      QuizKartNetLite.unpack(d)?.ph==='race' && QuizKartNetLite.unpack(d)?.k.length===karts),KARTS,{timeout:12000});}
     catch(e){
       const diag=pg=>pg.evaluate(()=>({err:document.querySelector('#pRaceMsg').textContent,
         ctl:[...new Set(netProbe.ctl.map(x=>x.dir+':'+x.t))],
@@ -140,8 +170,12 @@ async function run(){
         tx:netProbe.send.slice(-5).map(({d})=>{const x=QuizKartNetLite.readFast(d);return [typeof d,x?.ph,x?.k?.length]})}));
       console.log('mixed diagnostics',await diag(h),await diag(p),errors);throw e;
     }
-    await old.waitForFunction(()=>netProbe.receive.some(({d})=> typeof d==='string' &&
-      JSON.parse(d).ph==='race' && JSON.parse(d).k.length===20));
+    await old.waitForFunction(karts=>netProbe.receive.some(({d})=> typeof d==='string' &&
+      JSON.parse(d).ph==='race' && JSON.parse(d).k.length===karts),KARTS);
+    if (CLASSROOM) {
+      await p.waitForFunction(id=>netProbe.receive.some(m=>m.id===id&&typeof m.d==='string'&&JSON.parse(m.d).k?.length===24),priorV1Link);
+      assert.ok(await p.evaluate(id=>!netProbe.receive.some(m=>m.id===id&&m.d instanceof ArrayBuffer&&QuizKartNetLite.unpack(m.d)?.k.length>20),priorV1Link));
+    }
     await p.waitForFunction(()=>!document.querySelector('#qkTop3').hidden &&
       document.querySelectorAll('#qkTop3 li:not([hidden])').length===3);
     assert.deepEqual(await p.locator('#qkTop3 li:not([hidden]) span:first-child').allTextContents(),['1','2','3']);
@@ -161,15 +195,15 @@ async function run(){
     await h.waitForFunction(()=>netProbe.send.filter(({d})=>d instanceof ArrayBuffer &&
       QuizKartNetLite.unpack(d)?.ph==='race').length>=24);
     // Same sequence number => compare bytes for an identical game simulation state.
-    const result=await h.evaluate(()=>{
+    const result=await h.evaluate(karts=>{
       const text=new Map(), binary=new Map();
       for(const {d} of netProbe.send){
         if(typeof d==='string'){
           const s=JSON.parse(d);
-          if(s.ph==='race'&&s.k?.length===20)text.set(s.n,d);
+          if(s.ph==='race'&&s.k?.length===karts)text.set(s.n,d);
         }else{
           const s=QuizKartNetLite.unpack(d);
-          if(s?.ph==='race'&&s.k.length===20)binary.set(s.n,[s,d.byteLength]);
+          if(s?.ph==='race'&&s.k.length===karts)binary.set(s.n,[s,d.byteLength]);
         }
       }
       return [...binary].flatMap(([n,[s,b]])=> {
@@ -178,12 +212,12 @@ async function run(){
         const orig=JSON.parse(raw), {k,o,...hdr}=orig;
         return [{exact:JSON.stringify({...hdr,k,o})===JSON.stringify(s),raw:new TextEncoder().encode(raw).length,b}];
       });
-    });
+    },KARTS);
     assert.ok(result.length>=10);
     assert.ok(result.every(x=>x.exact));
     const totals=result.reduce((acc,x)=>[acc[0]+x.raw,acc[1]+x.b],[0,0]);
     assert.ok(totals[1]<totals[0]*.75);
-    console.log('20 karts, paired race snapshots:',result.length,'JSON bytes:',totals[0], 'binary bytes:',totals[1],
+    console.log(KARTS+' karts, paired race snapshots:',result.length,'JSON bytes:',totals[0], 'binary bytes:',totals[1],
       'reduction:',(100*(1-totals[1]/totals[0])).toFixed(1)+'%');
 
     await h.locator('#btnPause').click();

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {pack, unpack, readFast, VERSION} = require('../quizkart-netlite.js');
+const {pack, unpack, readFast, VERSION, MAX_KARTS} = require('../quizkart-netlite.js');
 
 function frame(n, objects = 0) {
   return {
@@ -16,7 +16,7 @@ function frame(n, objects = 0) {
   };
 }
 test('race snapshots round trip losslessly, including optional trailing fields', () => {
-  for (const n of [0, 1, 2, 8, 14, 20]) {
+  for (const n of [0, 1, 2, 8, 14, 20, 21, MAX_KARTS]) {
     const src = frame(n, n);
     const out = pack(src);
     assert.ok(out instanceof ArrayBuffer);
@@ -40,7 +40,8 @@ test('a pinned v1 encoder must not silently quantise or swallow a changed protoc
   src.o = [];
   src.k[0].push(7);
   assert.equal(pack(src), null);
-  assert.equal(pack(frame(21)), null);
+  assert.equal(MAX_KARTS, 24);
+  assert.equal(pack(frame(25)), null);
   assert.equal(pack({...frame(1), b:'1'.repeat(3000)}), null);
 });
 test('truncated, oversized, trailing or unknown version frames are rejected', () => {

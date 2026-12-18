@@ -7,7 +7,7 @@
 })(globalThis, function () {
   'use strict';
   const VERSION = 1;
-  const MAX_BYTES = 8192, MAX_HEADER = 2048, MAX_KARTS = 20, MAX_OBJECTS = 256;
+  const MAX_BYTES = 8192, MAX_HEADER = 2048, MAX_KARTS = 24, MAX_OBJECTS = 256;
   const kartScales = [0, 1, 1, 100, 1, 1, 1, 1, 1, 10, 1, 1, 1, 1, 1, 100, 100, 100, 10, 1, 1];
   const objectScales = [1, 1, 1, 100, 1];
   const encoder = new TextEncoder();
@@ -127,5 +127,5 @@
     return typeof data === 'string' ? JSON.parse(data) : unpack(data);
   }
 
-  return Object.freeze({VERSION, enabled, pack, unpack, readFast});
+  return Object.freeze({VERSION, MAX_KARTS, enabled, pack, unpack, readFast});
 });
