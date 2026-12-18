@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{
     await p.addInitScript(()=>{
       window.qaRoadStrokes={};const stroke=CanvasRenderingContext2D.prototype.stroke;
       CanvasRenderingContext2D.prototype.stroke=function(...args){
-        if([106,108,114,124].includes(this.lineWidth))window.qaRoadStrokes[this.lineWidth]=(window.qaRoadStrokes[this.lineWidth]||0)+1;
+        if([124,126,132,140].includes(this.lineWidth))window.qaRoadStrokes[this.lineWidth]=(window.qaRoadStrokes[this.lineWidth]||0)+1;
         return stroke.apply(this,args);
       };
     });
@@ -39,8 +39,8 @@ const server=http.createServer((req,res)=>{
     const mode=p.locator('#modeBtn');
     if(await p.locator('#cv3').evaluate(e=>e.classList.contains('hidden')))await mode.click();
     for(const [id,sky,expected,widths] of [
-      [19,'yoshi-valley',['Schlucht links','Südlicher Bogen','Hoher Umweg'],[106,108]],
-      [8,'koopa-troopa-beach',['Höhlenrampe','Flache Strandroute'],[114,124]]
+      [19,'yoshi-valley',['Schlucht links','Südlicher Bogen','Hoher Umweg'],[124,126]],
+      [8,'koopa-troopa-beach',['Höhlenrampe','Flache Strandroute'],[132,140]]
     ]){
       await p.evaluate(()=>{window.qaRoadStrokes={};});
       await p.locator('#sTrack').selectOption(String(id));
