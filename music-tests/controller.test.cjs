@@ -12,7 +12,7 @@ function rig(){
 test('no audio until wanted and enabled; plays the same loop; stops on command',async()=>{
  const {synth,audio,state}=rig();
  synth.start();a.deepEqual(state(),[0,0,0]);synth.on=true;synth.start();await flush();
- a.deepEqual(state(),[1,1,0]);a.equal(audio.loop,true);a.match(audio.src,/rainbow\.m4a/);
+ a.deepEqual(state(),[1,1,0]);a.equal(audio.loop,true);a.match(audio.src,/quizkart-rainbow-edgewurth\.m4a/);
  synth.start();a.deepEqual(state(),[1,1,0]);synth.stop();a.equal(audio.paused,true);
 });
 test('autoplay restriction is retried by a gesture, not by snapshots',async()=>{

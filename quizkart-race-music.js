@@ -1,4 +1,4 @@
-/* Rainbow Road (MKU) — David Morse (https://djm.wtf). */
+/* Rainbow Road (Mario Kart 64) — Kenta Nagata; MIDI arrangement by Edgewurth. */
 (function(root){
   'use strict';
   function attach(synth, sound, doc=document, makeAudio=()=>new Audio()){
@@ -18,7 +18,7 @@
           audio=makeAudio();
           audio.preload='none';
           audio.loop=true;
-          audio.src='./quizkart-rainbow.m4a?v=1';
+          audio.src='./quizkart-rainbow-edgewurth.m4a?v=1';
           audio.addEventListener('error',fallback,{once:true});
         }
         if(!audio.paused)return;

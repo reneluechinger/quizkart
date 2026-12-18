@@ -23,16 +23,17 @@ const server=http.createServer((req,res)=>{
   await p.goto('http://127.0.0.1:'+server.address().port);
   a.equal(await p.evaluate(()=>qkQaAudio.length),0);
   await p.locator('#btnSolo').click();
-  a.equal(await p.getByRole('link',{name:'David Morse'}).getAttribute('href'),'https://djm.wtf');
+  a.equal(await p.locator('.qkMusicCredit').textContent(),'Musik: «Rainbow Road (Mario Kart 64)» · Kenta Nagata · MIDI-Arrangement: Edgewurth');
+  a.equal(await p.locator('.qkMusicCredit a').count(),0);
   await p.locator('#sTrack').selectOption('7');
   await p.locator('#sMusic').check();
   await p.locator('#btnStart').click();
-  await p.waitForFunction(()=>qkQaAudio.some(a=>a.currentSrc.includes('quizkart-rainbow.m4a')&&a.currentTime>.08));
+  await p.waitForFunction(()=>qkQaAudio.some(a=>a.currentSrc.includes('quizkart-rainbow-edgewurth.m4a')&&a.currentTime>.08));
   if(!await p.locator("#sMusic").isVisible())await p.keyboard.press("h");
   await p.locator("#sMusic").uncheck();
-  await p.waitForFunction(()=>qkQaAudio.some(a=>a.currentSrc.includes('quizkart-rainbow.m4a')&&a.paused));
+  await p.waitForFunction(()=>qkQaAudio.some(a=>a.currentSrc.includes('quizkart-rainbow-edgewurth.m4a')&&a.paused));
   await p.locator('#sMusic').check();
-  await p.waitForFunction(()=>qkQaAudio.some(a=>a.currentSrc.includes('quizkart-rainbow.m4a')&&!a.paused));
+  await p.waitForFunction(()=>qkQaAudio.some(a=>a.currentSrc.includes('quizkart-rainbow-edgewurth.m4a')&&!a.paused));
   a.deepEqual(errors,[]);
   console.log('Decoded the credited audio on another course, music toggles pause and resume it.');
  }finally{await b.close();server.close();}
