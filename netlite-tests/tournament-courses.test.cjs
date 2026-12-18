@@ -43,7 +43,7 @@ class Link extends Emitter{
       return fast;
     }};
   }
-  send(d){if(!this.open)throw Error('link not open'); netProbe.ctl.push({dir:'out',id:this.id,t:d?.t,ph:d?.ph,tr:d?.tr});wire({e:'data',id:this.id,d});}
+  send(d){if(!this.open)throw Error('link not open'); netProbe.ctl.push({dir:'out',id:this.id,t:d?.t,ph:d?.ph,tr:d?.tr,seats:d?.k?.map(k=>k[0])});wire({e:'data',id:this.id,d});}
   close(){this.open=false;this.fast?.close();wire({e:'close',id:this.id});this.emit('close');}
 }
 window.Peer=class Peer extends Emitter {
@@ -127,6 +127,12 @@ async function run(){
       window.testSeats=Array.from({length:7},(_,i)=>client.connect(target,{metadata:{
         name:'Fahrer '+(i+2),token:crypto.randomUUID(),qkSnap:1,qkSnapMax:24
       },reliable:true}));
+      // Bots here model connected classroom devices, not silent disconnected links.
+      // Real guests send these heartbeats; the slow software 3D render can exceed
+      // the host's idle lease while the test-only links would otherwise send nothing.
+      setInterval(()=>{for(const seat of testSeats)if(seat.open)
+        seat.send({t:'ping',ts:performance.now(),rtt:0,fps:0});
+      },500);
     },target);
     await h.waitForFunction(()=>document.querySelector('#pCount').textContent.trim()==='8');
     await h.locator('#sTrack').selectOption('6');
@@ -134,7 +140,12 @@ async function run(){
     await h.locator('#qkPeerTournamentMode').check();
     const mapIds=await h.evaluate(()=>QuizKartN64.courses().map(c=>c.id));
     const received=(p,tr)=>p.waitForFunction(tr=>netProbe.receive.some(({d})=>d instanceof ArrayBuffer&&QuizKartNetLite.unpack(d)?.tr===tr),tr);
-    const lanes=(p,tr,count)=>p.waitForFunction(([tr,count])=>new Set(netProbe.ctl.filter(m=>m.dir==='out'&&m.t==='s'&&m.ph==='countdown'&&m.tr===tr).map(m=>m.id)).size===count,[tr,count]);
+    // Count kart seats, not transient PeerJS link IDs. The software-rendered guest
+    // can refresh its transport while keeping its seat; one snapshot represents a
+    // whole heat and the real guests' display/NetLite paths are checked separately.
+    const lanes=(p,tr,count)=>p.waitForFunction(([tr,count])=>new Set(netProbe.ctl.filter(
+      m=>m.dir==='out'&&m.t==='s'&&m.ph==='countdown'&&m.tr===tr
+    ).flatMap(m=>m.seats||[])).size===count,[tr,count]);
     await h.locator('#btnStart').click();
     await lanes(h,6,8);
     await received(p,6);

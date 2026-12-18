@@ -1,4 +1,4 @@
-/* Original low-poly scenery for 16 independent N64-inspired circuits.
+/* Original low-poly scenery for 16 N64-reference circuits.
  * Only the active track is built. Decorations never enter simulation or packets.
  */
 (() => {
@@ -36,7 +36,7 @@
   function courses(){
     return specs.map((c,i)=>({
       id:c.id,name:c.name,level:c.level,cup:groups[Math.floor(i/4)],
-      ctrl:c.ctrl.map(p=>p.slice()),feats:c.feats.map(f=>({...f})),
+      ctrl:c.ctrl.map(p=>p.slice()),profile:c.profile,feats:c.feats.map(f=>({...f})),
       gates:[.084,.222,.362,.510,.644,.789,.926]
     }));
   }
