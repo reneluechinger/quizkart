@@ -164,11 +164,22 @@
   body.touch #musicBtn { bottom:auto; top:62px; right:auto; left:122px; }
   body.touch #muteBtn { bottom:auto; top:62px; right:auto; left:204px; }
   body.touch #netInfo { bottom:auto; top:108px; }
-  @media (max-width:760px) { #touchCtl #tLeft, #touchCtl #tRight { width:112px; height:104px; font-size:40px; } #touchCtl #tRight { left:132px; } #touchCtl #tGas { width:100px; height:130px; font-size:20px; } #touchCtl #tBrake { right:120px; width:92px; height:92px; font-size:15px; } #touchCtl #tFly { bottom:172px; width:100px; height:72px; font-size:15px; } body.touch #itemSlot { bottom:150px; } }
+  @media (max-width:760px) { #touchCtl #tLeft, #touchCtl #tRight { width:112px; height:104px; font-size:40px; } #touchCtl #tRight { left:132px; } #touchCtl #tGas { width:100px; height:130px; font-size:20px; } #touchCtl #tBrake { right:120px; width:92px; height:92px; font-size:15px; } #touchCtl #tFly { bottom:172px; width:100px; height:72px; font-size:15px; } }
+  /* Touch: centre the item button above the left steering button. Keep the
+     desktop placement and translateX used by the item animations. */
+  body.touch #stage { --qk-left-width:150px; --qk-left-height:130px; }
+  body.touch #itemSlot {
+    left:calc(12px + var(--qk-left-width) / 2);
+    bottom:calc(22px + var(--qk-left-height));
+  }
+  body.touch #itemSlot #boostBox { left:0; transform:none; }
+  @media (max-width:760px) {
+    body.touch #stage { --qk-left-width:112px; --qk-left-height:104px; }
+  }
   body { -webkit-user-select:none; user-select:none; }
   input, textarea, select { -webkit-user-select:text; user-select:text; }
 </style>
-<link rel="stylesheet" href="./quizkart-apex.css">
+<link rel="stylesheet" href="./quizkart-apex.css?v=touch-item-1">
 <script src="./quizkart-dirt-stadium.js"></script>
 <script src="./quizkart-wall-contact.js"></script>
 <script src="./quizkart-apex.js"></script>

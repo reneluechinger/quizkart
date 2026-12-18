@@ -188,12 +188,21 @@ html.qk-apex {
     height:70px; font-size:13px;
   }
   .qk-apex #touchCtl #tFly { bottom:128px; width:92px; min-height:54px; height:auto; font-size:13px; }
-  .qk-apex body.touch #itemSlot { bottom:120px; width:70px; height:70px; }
+  .qk-apex body.touch #itemSlot { width:70px; height:70px; }
   .qk-apex #itemSlot #itemIcon { font-size:34px; min-height:38px; }
   .qk-apex #itemSlot #boostBox { bottom:75px; }
 }
 @media(prefers-reduced-motion:reduce){
   .qk-apex :is(#slime,#wrongWay,#itemSlot,#itemIcon,.tire,.wrench),.qk-apex #qBox.remind .card { animation:none!important; }
+}
+
+/* The same dimensions position the item button directly above Links. */
+.qk-apex body.touch #stage { --qk-left-width:clamp(52px,17.5%,150px); }
+@media(max-width:530px) {
+  .qk-apex body.touch #stage { --qk-left-height:82px; }
+}
+@media(max-height:560px) and (orientation:landscape) {
+  .qk-apex body.touch #stage { --qk-left-height:74px; }
 }
 
 /* Fluid widths are relative to the race stage, not the window: the teacher panel
@@ -221,7 +230,7 @@ html.qk-apex {
   .qk-apex #touchCtl #tGas { height:86px; font-size:15px; }
   .qk-apex #touchCtl #tBrake { height:60px; font-size:12px; }
   .qk-apex #touchCtl #tFly { bottom:111px; height:48px; font-size:13px; }
-  .qk-apex body.touch #itemSlot { bottom:12px; width:60px; height:60px; }
+  .qk-apex body.touch #itemSlot { width:60px; height:60px; }
   .qk-apex #itemIcon { font-size:30px; min-height:32px; }
   .qk-apex #itemSlot #boostBox { bottom:66px; }
 }
