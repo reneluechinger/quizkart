@@ -1,0 +1,67 @@
+#qkGarageStart { margin-top:12px; }
+.qk-garage {
+  margin:.75rem 0 .15rem;
+  border:1px solid #477491;
+  border-radius:.85rem;
+  text-align:left;
+  background:#0d2137;
+  color:#edf9ff;
+  overflow:hidden;
+}
+.qk-garage summary {
+  min-height:44px;
+  padding:.68rem .95rem;
+  box-sizing:border-box;
+  cursor:pointer;
+  font-size:1rem;
+  font-weight:800;
+  color:#baf8f2;
+  touch-action:manipulation;
+}
+.qk-garage summary:focus-visible, .qk-garage select:focus-visible, .qk-garage button:focus-visible {
+  outline:2px solid #a8ffdf;
+  outline-offset:-3px;
+}
+.qk-garage-inner {
+  display:grid;
+  grid-template-columns:minmax(0,.9fr) minmax(0,1fr);
+  padding:.55rem .72rem .75rem;
+  gap:.55rem .7rem;
+  border-top:1px solid #355977;
+}
+.qk-garage-preview {
+  position:relative;
+  align-self:start;
+  border:1px solid #365b77;
+  border-radius:.6rem;
+  background:
+    radial-gradient(ellipse at center,#174b6b78,transparent 72%),
+    repeating-linear-gradient(0deg,#64bbed18 0 1px,transparent 1px 17px),
+    repeating-linear-gradient(90deg,#64bbed18 0 1px,transparent 1px 17px),#0a192e;
+}
+.qk-garage-preview canvas { display:block; width:100%; height:auto; }
+.qk-garage-caption {
+  position:absolute; bottom:.45rem; left:.6rem;
+  color:#a8bbd3; font-size:.65rem; font-weight:800; letter-spacing:.16em;
+}
+.qk-garage-controls { display:grid; gap:.27rem; }
+.qk-garage .qk-garage-field {
+  display:grid; grid-template-columns:minmax(5rem,.63fr) minmax(0,1fr);
+  align-items:center; gap:.3rem; margin:0;
+  font-size:.83rem; color:#f8fbff; font-weight:700;
+}
+.qk-garage .qk-garage-field select {
+  min-height:44px; min-width:0; width:100%; padding:.4rem .28rem;
+  font-size:16px; box-sizing:border-box; margin:0;
+  color:#f2fbff; background:#173854; border:1px solid #52768f; border-radius:.45rem;
+}
+#overlay .qk-garage-status, #startScreen .qk-garage-status {
+  grid-column:1/-1; margin:0; font-size:.76rem; color:#c0d8e9;
+}
+.qk-garage-buttons { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:.45rem; }
+.qk-garage .qk-garage-buttons button { min-height:44px; font-size:.8rem; touch-action:manipulation; }
+#overlay > .card:has(.qk-garage) { max-height:100%; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+@media(max-width:510px) {
+  .qk-garage-inner { grid-template-columns:minmax(0,1fr); }
+  .qk-garage-preview { width:min(100%,15rem); justify-self:center; }
+}
