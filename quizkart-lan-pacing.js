@@ -6,8 +6,9 @@
   else root.QuizKartLanPacing=api;
 })(globalThis, search=>{
   'use strict';
-  const enabled=new URLSearchParams(search).get('qklan')!=='legacy';
-  const hostLight=new URLSearchParams(search).get('qkhost')==='light';
+  const params=new URLSearchParams(search);
+  const enabled=params.get('qklan')!=='legacy';
+  const hostLight=params.get('v')==='sparmodus'||params.get('qkhost')==='light';
   const limits=Object.freeze({snapshotFast:4096,snapshotReliable:8192,positionFast:144,positionReliable:2048});
   // Each peer has an independent queue. Never retain stale packets for retry.
   const queues=new WeakMap();
