@@ -38,6 +38,18 @@
     started:'Dieses Rennen läuft bereits. Beim nächsten Rennen kannst du einsteigen.',
     network:'Keine Verbindung zum Rennserver. Prüfe, ob der Link im Schul-WLAN erreichbar ist.'
   };
+  let banner, bannerTimeout;
+  function tournamentBanner(text){
+    if(!banner){
+      banner=document.createElement('div');
+      banner.setAttribute('role','status');
+      banner.style.cssText='position:fixed;z-index:50;left:50%;top:17%;transform:translateX(-50%);max-width:88vw;padding:.42rem .8rem;border-radius:999px;color:white;background:#112b47;pointer-events:none;text-align:center;font:600 1rem system-ui';
+      document.body.append(banner);
+    }
+    clearTimeout(bannerTimeout);
+    banner.textContent=text||'';banner.hidden=!text;
+    if(text)bannerTimeout=setTimeout(()=>{banner.hidden=true;},6500);
+  }
   class GuestPeer extends Events {
     constructor(){super();queueMicrotask(()=>{if(!this.destroyed)this.emit('open');});}
     connect(target,{metadata}){
@@ -64,6 +76,7 @@
         if(data instanceof ArrayBuffer){fast.onmessage?.({data});return;}
         let m;
         try{m=JSON.parse(data);}catch{return;}
+        if(m.t==='qkTournament'){tournamentBanner(m.label);return;}
         if(m.t==='reject'&&errors[m.reason]){
           this.emit('error',{type:'server-unavailable',message:errors[m.reason]});return;
         }
@@ -80,7 +93,7 @@
     const keyStore='qk-race-server-teacher';
     let auth=read(keyStore), ws, latest=engine.snapshot(), rafBase=performance.now();
     let attempts=0, paused=engine.paused, hasState=false, pending=false, quitting=false;
-    let heartbeat=0,onChangeSignature='',onLogSignature='';
+    let heartbeat=0,onChangeSignature='',onLogSignature='',tournament=null;
     const cmd=(cmd,params={})=>{
       const ok=send(ws,{type:'cmd',cmd,...params});
       if(!ok)opts.status('err','Verbindung zum Rennserver unterbrochen.');
@@ -93,7 +106,9 @@
     engine.startRace=(...args)=>{
       if(pending)return;
       if(JSON.stringify(args).length>120000){opts.notice('err','Zu viele Fragen für ein Rennen. Wähle ein kleineres Set.');return;}
-      if(cmd('start',{args:[...args,engine.gfx]})){
+      if(tournament)return;
+      if(tournamentCheckbox.checked&&[...engine.players.values()].filter(p=>p.online).length<4){opts.notice('err','Fürs Turnier braucht es mindestens vier Mitfahrende.');return;}
+      if(cmd(tournamentCheckbox.checked?'tournamentStart':'start',{args:[...args,engine.gfx]})){
         pending=true;
         setTimeout(()=>{pending=false;},2500);
       }
@@ -135,6 +150,47 @@
     };
     bar.append(key,login,copy,close,invite);
     document.getElementById('pStatus').after(bar);
+    const setup=document.createElement('label');
+    const tournamentCheckbox=document.createElement('input');
+    tournamentCheckbox.type='checkbox';
+    setup.hidden=true;setup.style.cssText='display:block;margin:.65em .05em .2em';
+    setup.append(tournamentCheckbox,document.createTextNode(' Turnier · Gruppen, 1 gegen 1 und Loser-Bracket'));
+    setup.style.display='none';
+    const panel=document.createElement('section');
+    panel.hidden=true;panel.setAttribute('aria-label','Turnierübersicht');
+    panel.style.cssText='margin:.7rem 0;padding:.65rem;border:1px solid #8faec4;border-radius:.6rem';
+    const title=document.createElement('strong'),matches=document.createElement('div'),explain=document.createElement('div');
+    const next=document.createElement('button'),history=document.createElement('details'),histTitle=document.createElement('summary'),histBody=document.createElement('div');
+    next.type='button';next.textContent='Nächste Runde';next.style.marginBlock='.35rem';
+    next.onclick=()=>cmd('tournamentAdvance');
+    histTitle.textContent='Bisherige Resultate';history.append(histTitle,histBody);
+    panel.append(title,matches,explain,next,history);
+    bar.after(setup,panel);
+    let bracketCache='';
+    function showTournament(t){
+      tournament=t;panel.hidden=!t;setup.hidden=!!t||!auth;setup.style.display=setup.hidden?'none':'block';
+      if(!t){bracketCache='';return;}
+      const cache=JSON.stringify(t);if(cache===bracketCache)return;bracketCache=cache;
+      title.textContent=t.champion?'🏆 '+t.champion+' gewinnt das Turnier':t.stage;
+      matches.replaceChildren();
+      for(const m of t.matches){
+        const row=document.createElement('div'),view=document.createElement('button'), names=document.createElement('span');
+        view.type='button';view.textContent=(m.id===t.selected?'● ':'')+m.label+(m.done?' ✓':'');
+        view.style.margin='.22rem .3rem .22rem 0';view.onclick=()=>cmd('tournamentWatch',{id:m.id});
+        names.textContent=(m.ranking.length?m.ranking:m.players).join(' · ');
+        row.append(view,names);matches.append(row);
+      }
+      explain.textContent=t.champion?'Das Final ist entschieden.':t.canAdvance?'Alle Wertungsläufe sind fertig.':'Wartet auf die laufenden Wertungsläufe.';
+      next.textContent=t.finishing?'Turniersieger anzeigen':'Nächste Runde';
+      next.hidden=!!t.champion;next.disabled=!t.canAdvance;
+      history.hidden=!t.history.length;histBody.replaceChildren();
+      for(const stage of t.history){
+        const h=document.createElement('p');h.textContent=stage.label;histBody.append(h);
+        for(const m of stage.matches){
+          const line=document.createElement('div');line.textContent=m.label+': '+m.ranking.join(' → ');histBody.append(line);
+        }
+      }
+    }
     const signIn=()=>{
       if(key.value.length<16){opts.status('err','Lehrpersonen-Schlüssel eingeben.');return;}
       const value=key.value;key.value='';connect({type:'create',key:value});
@@ -163,6 +219,7 @@
           notice=true;opts.status('err',m.text);opts.notice('err',m.text);
           if(credentials.type==='resume'&&!hasState){auth=null;write(keyStore,null);}
         }else if(m.type==='state'){
+          showTournament(m.tournament);
           engine.players=new Map(m.players.map(p=>[p.pid,p]));
           engine.karts=m.kartInfo;
           engine.events=m.events;engine.results=m.results;engine.qstats=new Map(m.qstats);

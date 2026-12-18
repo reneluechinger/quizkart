@@ -3,6 +3,6 @@
   "private": true,
   "version": "1.0.0",
   "engines": { "node": ">=22" },
-  "scripts": {"start":"node server.cjs", "test":"node --test server.test.cjs"},
+  "scripts": {"start":"node server.cjs", "test":"node --test server.test.cjs bracket.test.cjs tournament.test.cjs"},
   "dependencies": {"ws":"8.21.0","three":"0.128.0"}
 }

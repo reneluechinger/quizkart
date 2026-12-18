@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {WebSocketServer, WebSocket} = require('ws');
 const {createEngine, root} = require('./engine.cjs');
+const {Tournament,active}=require('./tournament.cjs');
 
 // One bounded process, in-memory sessions. Do not put behind a load balancer with >1 replica.
 function createRaceServer({
@@ -18,7 +19,8 @@ function createRaceServer({
   const html = fs.readFileSync(path.join(root,'index.html'),'utf8')
     .replace('<head>', '<head><meta name="quizkart-race-server" content="1">')
     .replace(/<script src="https:\/\/unpkg\.com\/peerjs[^"]+"><\/script>/,'')
-    .replace(/https:\/\/unpkg\.com\/three[^"]+/, './vendor/three.min.js');
+    .replace(/https:\/\/unpkg\.com\/three[^"]+/, './vendor/three.min.js')
+    .replace('Dieses Gerät ist der Host und muss bis zum Schluss offen bleiben.','Der Rennserver hält den Raum auch ohne diesen Tab offen.');
   if(!html.includes('name="quizkart-race-server"')) throw Error('Missing server mode marker');
   const assets = new Map([...allowed].map(x=>['/'+x,fs.readFileSync(path.join(root,x))]));
   assets.set('/vendor/three.min.js',fs.readFileSync(require.resolve('three/build/three.min.js')));
@@ -59,12 +61,14 @@ function createRaceServer({
     const runtime=createEngine();
     const room={...runtime,code,secret:crypto.randomBytes(32).toString('hex'),guests:new Map(),
       names:new Map(),created:Date.now(),teacherSeen:Date.now(),seq:0,lastSnap:0,lastMeta:0};
+    const originalRoster=room.engine.sendRoster.bind(room.engine);
+    room.engine.sendRoster=()=>{if(!room.tournament)originalRoster();};
     rooms.set(code,room);
     return room;
   }
   function teacherMeta(r){
-    const e=r.engine;
-    send(r.teacher,{type:'state',players:[...e.players.values()].map(
+    const e=r.tournament?.current()?.engine||r.engine;
+    send(r.teacher,{tournament:r.tournament?.state()||null,type:'state',players:[...r.engine.players.values()].map(
       ({pid,name,color,online,rtt,fps})=>({pid,name,color,online,rtt,fps})),
       events:e.events.slice(0,40),results:e.results,
       qstats:e.phase==='results'?[...e.qstats].slice(0,250):[],
@@ -76,13 +80,38 @@ function createRaceServer({
     room.teacherSeen=Date.now();
     if(m.type==='ping'){send(ws,{type:'pong'});return;}
     if(m.type!=='cmd')return;
-    const inRace=e.phase==='race'||e.phase==='countdown';
-    if(m.cmd==='start' && !inRace){
+    const inRace=active(e);
+    const t=room.tournament;
+    if(t){
+      if(m.cmd==='tournamentAdvance')t.advance();
+      else if(m.cmd==='tournamentWatch'&&t.lanes.some(l=>l.id===m.id))t.selected=m.id;
+      else if(m.cmd==='pause'){for(const l of t.lanes)if(active(l.engine))l.engine.paused=m.value===true;}
+      else if(m.cmd==='give'&&typeof m.id==='string'&&room.allowed.includes(m.value))t.forPlayer(m.id)?.engine.gmGive(m.id,m.value);
+      else if(m.cmd==='finish'){
+        // The teacher can take a photo finish by ending the competitive heats together.
+        for(const l of t.matches)if(!l.bye&&active(l.engine)){l.engine.paused=false;l.engine.finish();}
+      }else if(m.cmd==='lobby'){
+        room.tournament=null;
+        for(const [id,p] of e.players) if(!p.online)e.players.delete(id);
+        e.toLobby();
+        for(const id of room.guests.keys())send(room.guests.get(id),{t:'qkTournament',label:''});
+      }else if(m.cmd==='close'){expiredRoom(room);return;}
+      teacherMeta(room);return;
+    }
+    if((m.cmd==='start'||m.cmd==='tournamentStart')&&!inRace){
       const a=m.args;
       if(!Array.isArray(a) || !Array.isArray(a[0]) || a[0].length>1500) {send(ws,{type:'notice',text:'Die Fragenliste ist zu gross oder ungültig.'});return;}
       const q=a[0].filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.answers)&&x.answers.length>=2&&x.answers.length<=4&&x.answers.every(y=>typeof y==='string'))
         .map(x=>({q:x.q.slice(0,1000),answers:x.answers.map(y=>y.slice(0,500))}));
       const bots=int(a[2],0,23,0);
+      if(m.cmd==='tournamentStart'){
+        if([...e.players.values()].filter(p=>p.online).length<4){send(ws,{type:'notice',text:'Fürs Turnier braucht es mindestens vier Mitfahrende.'});return;}
+        room.tournament=new Tournament(room,{questions:q,gfx:int(a[7],0,2,0),laps:int(a[1],1,40,4),
+          track:int(a[3],0,room.tracks-1,0),items:Array.isArray(a[4])?a[4].filter(x=>room.allowed.includes(x)):room.allowed,
+          cooldown:(!q.length&&a[5]===0)?0:int(a[5],5,15,10),time:int(a[6],0,1800,0)},
+          (id,value)=>send(room.guests.get(id),value));
+        teacherMeta(room);return;
+      }
       if(!bots&&![...e.players.values()].some(p=>p.online)){send(ws,{type:'notice',text:'Noch keine Mitfahrenden im Raum.'});return;}
       e.gfx=int(a[7],0,2,0);
       e.startRace(q,int(a[1],1,40,4),bots,int(a[3],0,room.tracks-1,0),
@@ -107,7 +136,12 @@ function createRaceServer({
     ws.on('close',()=>{
       clearTimeout(first);
       if(role==='guest'&&bound.guests.get(pid)===ws){
-        bound.guests.delete(pid);bound.engine.disconnect(pid,tag);teacherMeta(bound);
+        bound.guests.delete(pid);
+        if(bound.tournament){
+          const p=bound.engine.players.get(pid);
+          if(p&&p.conn===tag){p.online=false;p.send=null;bound.tournament.disconnect(pid);}
+        }else bound.engine.disconnect(pid,tag);
+        teacherMeta(bound);
       }
       if(role==='teacher'&&bound.teacher===ws)bound.teacher=null;
     });
@@ -137,7 +171,7 @@ function createRaceServer({
           const r=rooms.get(m.code);
           if(!r){rejected('room');return;}
           if(typeof m.name!=='string'||typeof m.token!=='string'||!/^[a-zA-Z0-9-]{12,100}$/.test(m.token)){rejected('name');return;}
-          const name=String(m.name).replace(/[^\p{L}\p{N} ._\-]/gu,'').trim().slice(0,20);
+          const name=String(m.name).replace(/[^\p{L}\p{N} ._\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,14);
           if(!name){rejected('name');return;}
           const existing=r.engine.findByName(name.toLowerCase());
           if(existing&&existing.token!==m.token){rejected('taken');return;}
@@ -150,25 +184,28 @@ function createRaceServer({
           clearTimeout(first);
           r.guests.get(pid)?.close(1000);
           r.guests.set(pid,ws);
+          r.tournament?.resume(pid);
           teacherMeta(r);
           return;
         }
         if(bytes.length>(role==='teacher'?256*1024:2048)){ws.close(1009);return;}
         if(role==='teacher'){if(bound.teacher===ws)teacherCommand(bound,ws,m);return;}
         if(bound.guests.get(pid)!==ws)return;
-        const player=bound.engine.players.get(pid);
+        const mainPlayer=bound.engine.players.get(pid);
+        const engine=bound.tournament?.forPlayer(pid)?.engine||bound.engine;
+        const player=engine.players.get(pid);
         if(!player)return;
         if(m.t==='ping'){
           if(typeof m.ts!=='number'||!Number.isFinite(m.ts)) return;
-          player.rtt=int(m.rtt,0,30000,0);player.fps=int(m.fps,0,240,0);
+          if(mainPlayer){mainPlayer.rtt=int(m.rtt,0,30000,0);mainPlayer.fps=int(m.fps,0,240,0);}
           send(ws,{t:'pong',ts:m.ts});return;
         }
-        if(m.t==='in'&&Number.isInteger(m.k)){player.inputAt=Date.now();bound.engine.onMsg(pid,{t:'in',k:m.k});}
-        if(m.t==='a'&&Number.isInteger(m.i)&&m.i>=0&&m.i<=3)bound.engine.onMsg(pid,{t:'a',i:m.i});
-        if(m.t==='qreq'||m.t==='use')bound.engine.onMsg(pid,{t:m.t});
+        if(m.t==='in'&&Number.isInteger(m.k)){player.inputAt=Date.now();engine.onMsg(pid,{t:'in',k:m.k});}
+        if(m.t==='a'&&Number.isInteger(m.i)&&m.i>=0&&m.i<=3)engine.onMsg(pid,{t:'a',i:m.i});
+        if(m.t==='qreq'||m.t==='use')engine.onMsg(pid,{t:m.t});
         if(m.t==='pos'&&['x','y','a','v','e','s'].every(k=>typeof m[k]==='number'&&Number.isFinite(m[k])&&Math.abs(m[k])<1e8)){
           player.inputAt=Date.now();
-          bound.engine.onMsg(pid,{t:'pos',x:m.x,y:m.y,a:m.a,v:m.v,e:m.e,s:m.s});
+          engine.onMsg(pid,{t:'pos',x:m.x,y:m.y,a:m.a,v:m.v,e:m.e,s:m.s});
         }
       }catch(e){
         // Intentionally do not log socket input, question text or names.
@@ -196,21 +233,35 @@ function createRaceServer({
     for(const r of rooms.values()){
       try{
         const e=r.engine;
-        if(e.phase==='race'||e.phase==='countdown')for(let i=0;i<steps;i++)e.tick(elapsed/steps);
+        if(r.tournament)r.tournament.tick(elapsed,steps,now);
+        else if(active(e))for(let i=0;i<steps;i++)e.tick(elapsed/steps);
         if(now-r.lastSnap>=80){
           r.lastSnap=now;
-          const s=e.snapshot();s.n=e.snapN=++r.seq;
-          const packed=r.pack(s);
-          const payload=packed ? Buffer.from(packed) : JSON.stringify(s);
-          for(const ws of r.guests.values())send(ws,payload,true);
-          send(r.teacher,JSON.stringify(s),true);
+          ++r.seq;
+          if(r.tournament){
+            const t=r.tournament;
+            for(const l of t.lanes){
+              const s=l.engine.snapshot();s.n=l.engine.snapN=r.seq;
+              const packed=r.pack(s);
+              const payload=packed?Buffer.from(packed):JSON.stringify(s);
+              for(const id of l.members)if(t.forPlayer(id)===l)send(r.guests.get(id),payload,true);
+              if(t.current()===l)send(r.teacher,JSON.stringify(s),true);
+            }
+          }else{
+            const s=e.snapshot();s.n=e.snapN=r.seq;
+            const packed=r.pack(s);
+            const payload=packed ? Buffer.from(packed) : JSON.stringify(s);
+            for(const ws of r.guests.values())send(ws,payload,true);
+            send(r.teacher,JSON.stringify(s),true);
+          }
         }
         if(now-r.lastMeta>=450){
           r.lastMeta=now;
           const clock=Date.now();
-          for(const k of e.karts){
-            if(k.pid && clock-(e.players.get(k.pid)?.inputAt||0)>2500)k.inp=0;
-          }
+          for(const engine of r.tournament?r.tournament.lanes.map(l=>l.engine):[e])
+            for(const k of engine.karts){
+              if(k.pid && clock-(engine.players.get(k.pid)?.inputAt||0)>2500)k.inp=0;
+            }
           teacherMeta(r);
         }
       }catch(e){console.error('Quiz Kart room stopped:',e.name);expiredRoom(r);}
