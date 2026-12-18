@@ -15,9 +15,10 @@ const script = new vm.Script(game.slice(0,game.indexOf(dom)) +
   '}()));'+game.slice(game.indexOf(decoder)), {filename:'quizkart-shared-engine.js'});
 const track = new vm.Script(fs.readFileSync(path.join(root,'quizkart-dirt-stadium.js'),'utf8'));
 const netLite = new vm.Script(fs.readFileSync(path.join(root,'quizkart-netlite.js'),'utf8'));
+const walls = new vm.Script(fs.readFileSync(path.join(root,'quizkart-wall-contact.js'),'utf8'));
 function createEngine(){
   const context = vm.createContext({TextEncoder,TextDecoder},{codeGeneration:{strings:false,wasm:false}});
-  for(const asset of [track,netLite,script]) asset.runInContext(context,{timeout:1500});
+  for(const asset of [track,walls,netLite,script]) asset.runInContext(context,{timeout:1500});
   return {...context.race, pack:context.QuizKartNetLite.pack};
 }
 module.exports={createEngine,root};
