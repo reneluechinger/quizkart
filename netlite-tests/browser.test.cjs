@@ -15,7 +15,6 @@ const legacy = process.env.QK_LEGACY_HTML ? fs.readFileSync(process.env.QK_LEGAC
 const CLASSROOM = process.env.QK_CLASSROOM === '1';
 const KARTS = CLASSROOM ? 24 : 20;
 const patched = fs.readFileSync(path.join(repo,'index.html'));
-const codec = fs.readFileSync(path.join(repo,'quizkart-netlite.js'));
 const mock = String.raw`
 window.netProbe={send:[],receive:[],ctl:[]};
 let i=0;
@@ -77,13 +76,13 @@ channels.onmessage=({data:m})=>{
 `;
 const serve=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
-  const visualFiles={'/quizkart-n64-data.js':'text/javascript','/quizkart-n64.js':'text/javascript','/quizkart-tournament-peer.js':'text/javascript','/quizkart-tournament-bracket.js':'text/javascript','/quizkart-tournament-peer.css':'text/css','/quizkart-wall-contact.js':'text/javascript','/quizkart-race-server.js':'text/javascript','/quizkart-dirt-stadium.js':'text/javascript','/quizkart-render-sync.js':'text/javascript','/quiz-top3.js':'text/javascript','/quiz-top3.css':'text/css','/quizkart-apex.js':'text/javascript','/quizkart-apex.css':'text/css','/quizkart-apex-poster.svg':'image/svg+xml','/quiz-bank.js':'text/javascript','/quiz-bank-data.js':'text/javascript','/quiz-bank.css':'text/css'};
-  if(Object.hasOwn(visualFiles,pathname)){
-    res.setHeader('Content-Type',visualFiles[pathname]);res.end(fs.readFileSync(path.join(repo,pathname.slice(1))));return;
+  const type={'.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.m4a':'audio/mp4'}[path.extname(pathname)];
+  if(/^\/quiz[\w-]*\.(?:js|css|svg|m4a)$/.test(pathname)&&type){
+    const asset=path.join(repo,pathname.slice(1));
+    if(!fs.existsSync(asset))return res.writeHead(404).end();
+    res.setHeader('Content-Type',type);fs.createReadStream(asset).pipe(res);return;
   }
-  if(pathname==='/quizkart-netlite.js'){
-    res.setHeader('Content-Type','text/javascript');res.end(codec);return;
-  }
+  if(!['/','/fixture','/old','/new'].includes(pathname))return res.writeHead(404).end();
   res.setHeader('Content-Type','text/html; charset=utf-8');
   if(pathname==='/fixture'){
     const seam="let _0x348df1=null,_0x1dab76='',_0x333fbe=new Map();";
@@ -104,7 +103,7 @@ async function run(){
     await context.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
     const errors=[];
     await context.route('https://unpkg.com/**', r=>r.fulfill({contentType:'text/javascript',
-      body:r.request().url().includes('peerjs')?mock:fs.readFileSync(require.resolve('three'),'utf8')}));
+      body:r.request().url().includes('peerjs')?mock:fs.readFileSync(path.join(path.dirname(require.resolve('three')),'three.min.js'),'utf8')}));
     async function page(url){
       const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+url);return p;
     }

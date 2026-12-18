@@ -45,22 +45,99 @@
     'n64-frappe-snowland':     {pads:[.323,.446,.684],       jumps:[.371,.718], hills:[[.673,.735,67]]},
     'n64-choco-mountain':      {pads:[.185,.547,.875],       jumps:[.212,.931], hills:[]},
     'n64-mario-raceway':       {pads:[.306,.506,.780],       jumps:[.540,.831], hills:[[.503,.566,86]]},
-    'n64-wario-stadium':       {pads:[.095,.424,.625,.802],  jumps:[.116,.455,.653,.818], hills:[]},
+    'n64-wario-stadium':       {pads:[.095,.424,.625,.793],  jumps:[.116,.455,.653], hills:[]},
     'n64-sherbet-land':        {pads:[.227,.385,.822],       jumps:[.417,.853], hills:[]},
-    'n64-royal-raceway':       {pads:[.420,.546,.660],       jumps:[.566,.683], hills:[]},
+    'n64-royal-raceway':       {pads:[.420,.546,.656],       jumps:[.566], hills:[]},
     'n64-bowsers-castle':      {pads:[.118,.261,.352],       jumps:[.140,.294], hills:[[.247,.310,38]]},
-    'n64-dk-jungle-parkway':   {pads:[.167,.515,.748],       jumps:[.543,.780], hills:[]},
+    'n64-dk-jungle-parkway':   {pads:[.145,.232,.515,.748],  jumps:[.543,.780], hills:[]},
     'n64-yoshi-valley':        {pads:[.246,.703,.747],       jumps:[.774,.886], hills:[]},
     'n64-banshee-boardwalk':   {pads:[.212,.345,.885],       jumps:[.272,.927], hills:[]},
     'n64-rainbow-road':        {pads:[.473,.568,.603,.882],  jumps:[.498,.644], hills:[]}
   };
+  const mainGaps={
+    'n64-dk-jungle-parkway': {a:.242, lip:.256, land:.291, rise:30, apex:64, kind:'water'},
+    'n64-royal-raceway':     {a:.661, lip:.687, land:.724, rise:25, apex:70, kind:'water'},
+    'n64-wario-stadium':     {a:.798, lip:.815, land:.839, rise:22, apex:57, kind:'dirt'}
+  };
+  // Write to the same sampled roadway used by the browser and server. The native
+  // gap bit means no pavement/collision mesh over the span and shared glide logic.
+  function compileMainGap(spec,pts,gapBit){
+    if(!spec)return null;
+    const N=pts.length,a=Math.round(spec.a*N),lip=Math.round(spec.lip*N),land=Math.round(spec.land*N);
+    if(a<1||!(a<lip&&lip+1<land)||land>=N-1)return null;
+    const h0=pts[lip].h+spec.rise,h1=pts[land].h;
+    for(let i=a;i<=lip;i++){
+      const u=(i-a)/(lip-a);
+      pts[i].h+=spec.rise*u*u*(3-2*u);
+    }
+    for(let i=lip+1;i<land;i++){
+      const u=(i-lip)/(land-lip);
+      pts[i].h=h0+(h1-h0)*u+spec.apex*Math.sin(Math.PI*u)**2;
+      pts[i].z|=gapBit;
+    }
+    return {a,lip,land,kind:spec.kind};
+  }
+  // Sample the marked ramp or river/drain bed as two original lightweight ribbons.
+  function mainGapQuads(geom,roadWidth,under=false){
+    const gap=geom.mainGap;
+    if(!gap)return [];
+    const p=geom.pts,out=[];
+    const emit=(a,b,half,delta,flat)=>{
+      const left=pt=>[pt.x-pt.nx*half,flat?delta:pt.h+delta,pt.y-pt.ny*half];
+      const right=pt=>[pt.x+pt.nx*half,flat?delta:pt.h+delta,pt.y+pt.ny*half];
+      return [left(a),right(a),right(b),left(b)];
+    };
+    if(under){
+      // Draw below all driving decks, never an elevated wall across the path.
+      const water=gap.kind==='water', colors=water?[0x226581,0x297491,0x30829b,0x3b93a6]:[0x5c352a,0x704330,0x805134,0x8b5a39];
+      const from=p[gap.lip],to=p[gap.land],t=gap.kind==='water'?1.4:1.12;
+      for(let n=-6;n<6;n++){
+        const P=j=>({...from,x:from.x+(to.x-from.x)*j/4,y:from.y+(to.y-from.y)*j/4});
+        const a=P((n+6)*t/3-.65),b=P((n+7)*t/3-.65);
+        out.push([colors[(n+9)%4],emit(a,b,roadWidth*(water?1.68:1.18),1.15,true)]);
+      }
+    }else{
+      const cols=[0xb0291b,0xffaf26,0xc1321b,0xffc842];
+      for(let i=gap.a;i<gap.lip;i++)out.push([
+        cols[Math.floor((i-gap.a)*12/(gap.lip-gap.a))%cols.length],emit(p[i],p[i+1],roadWidth*.435,.65,false)
+      ]);
+      out.push([0xffe8a4,emit(p[gap.land],p[gap.land+3],roadWidth*.455,.62,false)]);
+    }
+    return out;
+  }
+  function mainGap2D(ctx,geom,width,under){
+    if(!geom.mainGap)return;
+    const quads=mainGapQuads(geom,width,under);
+    ctx.save();
+    for(const [color,q] of quads){
+      ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.beginPath();
+      ctx.moveTo(q[0][0],q[0][2]);for(let i=1;i<q.length;i++)ctx.lineTo(q[i][0],q[i][2]);ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+  }
+  function mainGap3D(T,scene,geom,roadWidth,scale){
+    if(!geom.mainGap)return;
+    const pos=[],rgb=[],tint=new T.Color();
+    for(const [color,quad] of [...mainGapQuads(geom,roadWidth,true),...mainGapQuads(geom,roadWidth)]){
+      tint.setHex(color);
+      for(const n of [0,1,2,0,2,3]){
+        const v=quad[n];pos.push(v[0]*scale,v[1]*scale,v[2]*scale);rgb.push(tint.r,tint.g,tint.b);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+    m.name='QK race ramp and gap';scene.add(m);
+  }
   function authoredRace(c){
     const race=raceFeatures[c.id];
     return {
       feats:[...c.feats.map(f=>({...f})),
         ...(race?.hills||[]).map(([a,b,h])=>({t:'hill',a,b,h}))],
       pads:[...((race?.pads||[]).flatMap(f=>[{f,side:-1},{f,side:1}])),...(c.id==='n64-koopa-troopa-beach'?[{sc:true,scK:0,side:0}]:[])],
-      authoredKickers:race?.jumps.slice()
+      authoredKickers:race?.jumps.slice(),
+      authoredGap:mainGaps[c.id]
     };
   }
   function courses(){
@@ -105,6 +182,7 @@
       ctx.globalAlpha=1;
     }
     for(const [kind,x,z] of propsFor(c,branches).filter((p,i)=>i<c.props.length||i%2===0)){
+      if(c.id==='n64-kalimari-desert'&&kind==='train'&&globalThis.QuizKartKalimariTrain)continue;
       const proxy={
         raceflag:'sign',beachflag:'sign',ski:'sign',flowers:'hay',fence:'sign',woodfence:'sign',
         shrub:'tree',brush:'tree',junglebrush:'tree',umbrella:'hut',shells:'rock',pebbles:'rock',scree:'mesa',
@@ -690,6 +768,7 @@
     const root=new T.Group();root.name='QK N64 scenery';root.userData.landmarks=0;
     const centre=centreLine(c), pieces=new Map(), unit=scale*1.1, dummy=new T.Object3D();
     propsFor(c,branches).forEach(([kind,px,pz,propScale=1],i)=>{
+      if(c.id==='n64-kalimari-desert'&&kind==='train'&&globalThis.QuizKartKalimariTrain)return;
       // Orient readable facades toward the nearest piece of road.
       let near=null, dist=Infinity;
       for(const point of centre){const d=(point[0]-px)**2+(point[1]-pz)**2;
@@ -743,5 +822,5 @@
     }
     scene.add(root);
   }
-  globalThis.QuizKartN64=Object.freeze({courses,visual,palette,groupOptions,decorate2D,scenery});
+  globalThis.QuizKartN64=Object.freeze({courses,visual,palette,groupOptions,decorate2D,scenery,compileMainGap,mainGap2D,mainGap3D});
 })();

@@ -57,6 +57,43 @@ test('authored native jumps launch and land safely on signed lanes at cruise and
   }
  }
 });
+test('open DK, Royal and Wario flights keep isolated deck, progress and landing at real race speeds',()=>{
+ const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+ for(const i of [14,16,18]){
+  qa.select(i);
+  const def=qa.defs[i],g=qa.geometry(i), {lip,land,a:approach}=g.mainGap;
+  const sample=g.len/g.N;
+  a.ok((land-lip)*sample>=315,def.name+' short gap');
+  a.ok(g.pts.slice(lip+1,land).every(p=>(p.z&128)!==0),def.name+' must use native open span');
+  a.ok(g.pts[land].h<Math.max(...g.pts.slice(lip,land).map(p=>p.h))-45,def.name+' no meaningful altitude');
+  a.ok(!g.kickers.some(k=>k.i>=approach-Math.ceil(100/sample)&&k.i<=land),def.name+' overlaps ordinary ramp');
+  for(const shift of [-72,-36,0,36,72])for(const speed of [0,140,245,450]){
+    const start=approach-Math.round(26/sample);
+    const k=fromHere(g,start,shift,speed,0);
+    let maxAt=start, minSpeed=Infinity, sawGap=false, ticks=0;
+    let flags=1;
+    for(;ticks<600;ticks++){
+      const at=k.lastIdx,p=g.pts[at],isAir=Boolean(p.z&128);
+      if(isAir){sawGap=true;minSpeed=Math.min(minSpeed,k.v);}
+      if(sawGap&&at>=land+2)break;
+      a.ok(Number.isFinite(k.x+k.y+k.v+k.a),def.name+' non-finite motion');
+      a.ok(!k.fell&&!k.onSc,def.name+' no fall or cross-deck transfer');
+      a.ok(at>maxAt-3&&at<=maxAt+6,def.name+' projection jumped decks '+JSON.stringify({at,maxAt,shift,speed,ticks}));
+      maxAt=Math.max(maxAt,at);
+      // Real input bits: keep accelerating and use steering only before takeoff.
+      const tgt=g.pts[(at+14)%g.N];
+      const targetAngle=Math.atan2(tgt.y+tgt.ny*shift-k.y,tgt.x+tgt.nx*shift-k.x);
+      const err=delta(targetAngle,k.a);
+      flags=1|(isAir||Math.abs(err)<.10?0:err>0?8:4);
+      qa.step(k,flags,dt,{turbo:speed===450});
+      k.lastIdx=qa.project(k.x,k.y,k.lastIdx).i;
+    }
+    const match=qa.project(k.x,k.y,k.lastIdx);
+    a.ok(sawGap&&match.i>=land&&ticks<600&&minSpeed>=150&&match.d<108,
+      def.name+' unsafe actual gap exit '+JSON.stringify({shift,speed,ticks,sawGap,minSpeed,index:match.i/g.N,d:match.d}));
+  }
+ }
+});
 test('all 24-player rooms keep normal track IDs and NetLite roundtrip',()=>{
  const {engine,allowed,pack}=require('../race-server/engine.cjs').createEngine();
  for(let j=0;j<24;j++)engine.addPlayer('Driver '+j,'test-'+j,()=>{});
