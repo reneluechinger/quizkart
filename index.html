@@ -187,8 +187,8 @@
 <link rel="stylesheet" href="./quizkart-tournament-peer.css">
 <script src="./quizkart-tournament-bracket.js"></script>
 <script src="./quizkart-tournament-peer.js?v=2"></script>
-<link rel="stylesheet" href="./quizkart-grand-prix.css?v=1">
-<script src="./quizkart-grand-prix.js?v=1"></script>
+<link rel="stylesheet" href="./quizkart-grand-prix.css?v=guest-2">
+<script src="./quizkart-grand-prix.js?v=guest-2"></script>
 <script src="./quizkart-race-music.js?v=rainbow-edgewurth-1"></script>
 <script src="./quizkart-n64-data.js?v=2"></script>
 <script src="./quizkart-n64-branches-data.js?v=5-yoshi"></script>
@@ -267,7 +267,6 @@
     <div id="timerPill" class="pill hidden" style="position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:3;font-size:22px">⏱ 5:00</div>
     <div id="qkPeerTournamentBanner" role="status" hidden></div>
     <div id="qkGrandPrixBanner" role="status" hidden></div>
-    <section id="qkGrandPrixGuest" role="region" aria-label="Grand-Prix-Punkte" hidden></section>
 <div id="hud" class="hidden">
       <div class="pill" id="hudPlace">Platz –</div>
       <div class="pill right" id="hudLap">Runde –</div>
@@ -310,6 +309,9 @@
 
     </div></div>
   </div>
+
+  <button type="button" class="sec small" id="qkGrandPrixGuestToggle" aria-controls="qkGrandPrixGuest" aria-expanded="false" hidden>🏁 Grand-Prix-Punkte</button>
+  <section id="qkGrandPrixGuest" role="region" aria-label="Grand-Prix-Punkte" hidden></section>
 
   <aside id="panel" class="hidden">
     <div class="pcard" id="gmCard">

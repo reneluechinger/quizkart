@@ -71,18 +71,34 @@
   }
   function receive(client,m){
     if(!['racing','scored','clear'].includes(m.mode))return;
-    const banner=el('qkGrandPrixBanner'),box=el('qkGrandPrixGuest');
-    if(!banner||!box)return;
+    const banner=el('qkGrandPrixBanner'),box=el('qkGrandPrixGuest'),toggle=el('qkGrandPrixGuestToggle');
+    if(!banner||!box||!toggle)return;
     const present=m.mode!=='clear'&&!client.solo;
-    banner.hidden=!present||m.mode==='scored';banner.onclick=null;banner.classList.remove('clickable');
-    if(present)banner.textContent=title(m)+' · '+m.course;
-    box.hidden=!present||m.mode!=='scored';
-    if(box.hidden){box.replaceChildren();return;}
-    const h=document.createElement('h2'), p=document.createElement('p'), btn=document.createElement('button');
-    h.textContent=title(m);p.textContent=text(m);
-    btn.type='button';btn.className='sec';btn.textContent='Einzelresultat anzeigen';
-    btn.addEventListener('click',()=>{box.hidden=true;banner.hidden=false;banner.classList.add('clickable');banner.textContent='🏁 Grand Prix · Punkte anzeigen';banner.onclick=()=>{box.hidden=false;banner.hidden=true;};});
-    banner.onclick=null;box.replaceChildren(h,p,table(m.rows,m.round),btn);
+    const scored=m.mode==='scored', completed=scored?m.round:m.round-1;
+    const canOpen=present&&completed>0&&Array.isArray(m.rows)&&m.rows.length>0;
+    banner.hidden=!present||scored;
+    toggle.hidden=!canOpen;
+    toggle.onclick=null;
+    toggle.setAttribute('aria-expanded','false');
+    box.hidden=true;box.replaceChildren();
+    if(!present)return;
+    if(!scored)banner.textContent=title(m)+' · '+m.course;
+    if(!canOpen)return;
+    box.classList.toggle('qk-gp-live',!scored);
+    const h=document.createElement('h2'),p=document.createElement('p'),close=document.createElement('button');
+    h.textContent=scored?title(m):'🏁 Grand Prix · Punkte nach Rennen '+completed;
+    p.textContent=scored?text(m):'Das aktuelle Rennen ist noch nicht gewertet.';
+    close.type='button';close.className='sec';close.textContent=scored?'Einzelresultat anzeigen':'Punktetabelle schliessen';
+    function show(open,focus=false){
+      box.hidden=!open;toggle.hidden=open&&scored;toggle.setAttribute('aria-expanded',String(open));
+      toggle.textContent=open?'Punkte schliessen':'🏁 Grand-Prix-Punkte';
+      if(focus)(open?close:toggle).focus({preventScroll:true});
+    }
+    close.onclick=()=>show(false,true);
+    toggle.onclick=()=>show(box.hidden,true);
+    box.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();show(false,true);}};
+    const scroll=document.createElement('div');scroll.className='qk-gp-scroll';scroll.append(table(m.rows,completed));
+    box.replaceChildren(h,p,scroll,close);show(scored);
   }
   function attach(base,{solo=false,random=Math.random}={}){
     const gp=el('qkGrandPrixMode'), panel=el('qkGrandPrixHost');
@@ -132,7 +148,7 @@
     function snapshot(){
       const g=series;
       return {t:'qkGrandPrix',mode:g.scored?'scored':'racing',round:g.index+1,laps:g.laps,course:courseName(g.courses[g.index]),
-        manual:g.manual,rows:g.scored?standings([...g.members.values(),...g.bots.values()]):[]};
+        manual:g.manual,rows:g.scored||g.index>0?standings([...g.members.values(),...g.bots.values()]):[]};
     }
     function paint(){
       toggle();if(!series)return;
