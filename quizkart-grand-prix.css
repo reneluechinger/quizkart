@@ -1,0 +1,17 @@
+#qkRaceFormat[hidden],#qkRaceFormat #qkPeerTournamentChoice[hidden],#qkGrandPrixHost[hidden],#qkGrandPrixGuest[hidden],#qkGrandPrixBanner[hidden],#qkGrandPrixNext[hidden],#btnStart[hidden]{display:none!important}
+#qkRaceFormat{display:flex;flex:1 0 100%;flex-wrap:wrap;gap:.35rem .65rem;border:1px solid #52748d;border-radius:.45rem;padding:.35rem .6rem .5rem;margin:0;min-width:0}
+#qkRaceFormat legend{font-weight:700;padding:0 .28rem}
+#qkRaceFormat label{display:flex;align-items:center;gap:.25rem;margin:0;font-size:.83rem}
+#qkRaceFormat input{width:auto}
+#qkGrandPrixHost{margin-top:.6rem;border:1px solid #638499;border-radius:.45rem;padding:.65rem}
+#qkGrandPrixHost p,#qkGrandPrixGuest p{margin:.2rem 0 .55rem;font-size:.84rem}
+#qkGrandPrixHostTable{max-height:290px;overflow:auto;margin-bottom:.55rem}
+:is(#qkGrandPrixHost,#qkGrandPrixGuest) table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:clamp(.69rem,1.55vw,.96rem)}
+:is(#qkGrandPrixHost,#qkGrandPrixGuest) :is(td,th){padding:.28rem .32rem;text-align:center;border-bottom:1px solid #748b9e60}
+:is(#qkGrandPrixHost,#qkGrandPrixGuest) :is(td,th):nth-child(2){text-align:left;min-width:4rem}
+:is(#qkGrandPrixHost,#qkGrandPrixGuest) td:last-child{font-weight:750}
+#qkGrandPrixGuest{position:absolute;z-index:13;top:50%;left:50%;transform:translate(-50%,-50%);width:min(30rem,94%);max-height:76%;overflow:auto;box-sizing:border-box;padding:1rem;border:1px solid #7396a5;border-radius:.75rem;background:#142333;color:#eefbff;box-shadow:0 12px 48px #09141bcc}
+#qkGrandPrixGuest h2{font-size:clamp(1rem,4vw,1.4rem);margin:.05rem 0 .35rem}
+#qkGrandPrixGuest .sec{margin-top:.75rem}
+#qkGrandPrixBanner{position:fixed;z-index:31;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:.3rem .65rem;border:1px solid #f0c163;border-radius:.45rem;background:#242039;color:#ffe4a2;font:700 .79rem/1.25 system-ui,sans-serif;pointer-events:none;text-align:center}
+#qkGrandPrixBanner.clickable{pointer-events:auto;cursor:pointer}
