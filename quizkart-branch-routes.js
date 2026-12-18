@@ -1,3 +1,4 @@
+
 /* Adapt optional surveyed guide points to Quiz Kart's existing shortcut lanes. */
 (function(root,factory){
   const api=factory();
@@ -169,8 +170,11 @@
         best={i,d,lat:(kart.x-p.x)*p.nx+(kart.y-p.y)*p.ny,p,sc};
       }
     }
-    if(atStart)check(8,sc.entrance);
-    if(atEnd)check(sc.N-1-sc.entrance,sc.N-9);
+    // A forward kart on the main road must not attach to a branch exit.
+    // Use travel direction so reversing into an exit still works.
+    const forward=Math.cos(kart.a-main.pts[center].ang)*(kart.v<0?-1:1);
+    if(atStart&&forward>0)check(8,sc.entrance);
+    if(atEnd&&forward<0)check(sc.N-1-sc.entrance,sc.N-9);
     return best;
   }
   const indexFromFlags=f=>((f&0x400)?1:0)|((f&0x2000)?2:0);
@@ -183,3 +187,4 @@
   }
   return Object.freeze({compile,candidate,hint,indexFromFlags,indexFlags,tryAirLaunch,stepAir});
 });
+

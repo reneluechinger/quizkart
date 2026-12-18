@@ -1,3 +1,4 @@
+
 /* Free flight shortcuts, shared by host and guest. No extra snapshot fields. */
 ((root,factory)=>{
   const api=factory();
@@ -49,14 +50,15 @@
     let pick=null;
     for(let cx=cellX-1;cx<=cellX+1;cx++)for(let cy=cellY-1;cy<=cellY+1;cy++){
       for(const j of data.get(cx+','+cy)||[]){
-        if(j===g.N-1||j<origin-8||j>origin+max)continue;
         const p=segment(g,j,k.x,k.y);
-        if(p.d2>limit2||p.i<origin-8||p.i>origin+max||g.pts[p.i].z&gapBit)continue;
+        // Match the signed distance used by lap and checkpoint accounting.
+        const advance=mod(p.i-origin+g.N/2,g.N)-g.N/2;
+        if(p.d2>limit2||advance< -8||advance>max||g.pts[p.i].z&gapBit)continue;
         const road=g.pts[p.i], delta=p.h-ground, a=facing[0]*road.tx+facing[1]*road.ty;
         if(a<.05||delta>Math.max(20,k.flyH+11)||delta< -95||k.flyH>Math.max(LAND_CLEARANCE,delta+LAND_CLEARANCE))continue;
         // Prefer the surface immediately below the kart rather than a lower overpass.
         const score=p.d2+Math.max(0,k.flyH-delta)*4;
-        if(!pick||score<pick.score)pick={...p,score,delta:p.i-origin};
+        if(!pick||score<pick.score)pick={...p,score,delta:advance};
       }
     }
     return pick;
@@ -84,3 +86,4 @@
   }
   return Object.freeze({step,landing,restore});
 });
+

@@ -1,3 +1,4 @@
+
 /* Original low-poly scenery for 16 N64-reference circuits.
  * Only the active track is built. Decorations never enter simulation or packets.
  */
@@ -76,25 +77,26 @@
       pts[i].z|=gapBit;
     }
     const gap={a,lip,land,kind:spec.kind};
-    if(spec.airtime){
+    {
       const from=pts[lip],to=pts[land],length=Math.hypot(to.x-from.x,to.y-from.y);
       const tx=(to.x-from.x)/length,ty=(to.y-from.y)/length;
       // Ground physics enters the first flagged sample up to one frame
       // beyond the lip. Budget that small transition in the timed arc.
       const entryMargin=Math.hypot(pts[lip+1].x-from.x,pts[lip+1].y-from.y);
-      gap.flight={from,to,length,tx,ty,pace:(length-entryMargin)/spec.airtime};
+      gap.flight={from,to,length,tx,ty,pace:spec.airtime?(length-entryMargin)/spec.airtime:null};
     }
     return gap;
   }
-  // The DK ramp is a guided arc. Derive its phase from the regular x/y
+  // Follow the ramp axis. Only DK uses a timed crossing. Derive its phase from the regular x/y
   // snapshot so a reconnect or guest prediction needs no separate timer.
   function stepMainGap(geom,k,dt){
     const g=geom.mainGap,f=g?.flight;
     if(!f||k.lastIdx<=g.lip||k.lastIdx>=g.land)return false;
     const {from,to,length,tx,ty,pace}=f;
     const dx=k.x-from.x,dy=k.y-from.y;
-    const along=Math.min(length,Math.max(0,dx*tx+dy*ty)+pace*dt);
-    const lateral=Math.max(-78,Math.min(78,-dx*ty+dy*tx));
+    const along=Math.min(length,Math.max(0,dx*tx+dy*ty)+(pace??Math.max(k.v,240))*dt);
+    const limit=pace?78:geom.width/2-14;
+    const lateral=Math.max(-limit,Math.min(limit,-dx*ty+dy*tx));
     // A gentle correction across the river keeps both lanes on the real deck.
     const drift=lateral*Math.exp(-.46*dt);
     k.x=from.x+tx*along-ty*drift;k.y=from.y+ty*along+tx*drift;
@@ -892,3 +894,4 @@
   }
   globalThis.QuizKartN64=Object.freeze({roadWidth,courses,visual,palette,groupOptions,decorate2D,scenery,compileMainGap,stepMainGap,mainGap2D,mainGap3D});
 })();
+

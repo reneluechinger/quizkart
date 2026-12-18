@@ -1,3 +1,4 @@
+
 /* Quiz Kart NetLite v1: lossless encoding for the existing fast-channel race snapshots. */
 (function (root, factory) {
   'use strict';
@@ -127,5 +128,28 @@
     return typeof data === 'string' ? JSON.parse(data) : unpack(data);
   }
 
-  return Object.freeze({VERSION, MAX_KARTS, enabled, pack, unpack, readFast});
+  // Negotiated on WebRTC welcome only. Preserve the existing decimal precision.
+  function position(p) {
+    const x=Math.round(p.x*10), y=Math.round(p.y*10), a=Math.round(p.a*1000);
+    if(p.t!=='pos'||x/10!==p.x||y/10!==p.y||a/1000!==p.a||
+       x<0||x>65535||y<0||y>65535||Math.abs(a)>3142||
+       !Number.isInteger(p.v)||p.v< -32768||p.v>32767||
+       (p.e>>>0)!==p.e||(p.s>>>0)!==p.s)return null;
+    const b=new DataView(new ArrayBuffer(18));
+    b.setUint16(0,0x5001);
+    b.setUint16(2,x); b.setUint16(4,y); b.setInt16(6,a);
+    b.setInt16(8,p.v); b.setUint32(10,p.e); b.setUint32(14,p.s);
+    return b.buffer;
+  }
+  function readPosition(raw) {
+    if(typeof raw==='string')return JSON.parse(raw);
+    if(!(raw instanceof ArrayBuffer)||raw.byteLength!==18)return null;
+    const b=new DataView(raw);
+    if(b.getUint16(0)!==0x5001||Math.abs(b.getInt16(6))>3142)return null;
+    return {t:'pos',x:b.getUint16(2)/10,y:b.getUint16(4)/10,a:b.getInt16(6)/1000,
+      v:b.getInt16(8),e:b.getUint32(10),s:b.getUint32(14)};
+  }
+
+  return Object.freeze({position,readPosition,VERSION, MAX_KARTS, enabled, pack, unpack, readFast});
 });
+
