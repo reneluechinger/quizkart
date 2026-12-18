@@ -77,3 +77,13 @@ Einbindungspunkte in `index.html` nachführen; die Engine-Tests müssen vor eine
 Deployment grün sein. Für einen Rollback nicht die Klassenlinks vermischen:
 Den bisherigen GitHub-Pages-Link verwenden oder dieses Feature per eigenem
 Commit zurücknehmen.
+
+### Nachträglicher Beitritt
+
+Der gemeinsame Rennkern nimmt Gäste auch im Countdown oder laufenden Rennen
+auf. Sie starten ohne Vorsprung bei der Startlinie. Wenn alle 24 Karts belegt
+sind, weicht bei Bedarf ein Bot; menschliche Plätze bleiben geschützt,
+einschliesslich der reservierten Karts abgetrennter Fahrer. Sind alle 24
+menschlich belegt, wird der Beitritt klar abgelehnt. Ein Wiederbeitritt auf den
+eigenen Platz ändert weder Kart noch Rennfortschritt. Beamer-/Lehreransicht
+bleibt weiterhin verfügbar. Diese Änderung gilt auch für GitHub Pages.

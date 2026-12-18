@@ -52,6 +52,28 @@ test('shared engine isolates tracks and supports all items',()=>{
   assert.equal(a.engine.results.length,4);
 });
 
+test('late entrants get a clean kart during countdown and race; bots yield up to 24',()=>{
+  const {engine:e,allowed}=createEngine();
+  const a=e.addPlayer('Gast 0','player0',()=>{});
+  e.startRace([],4,23,3,allowed,10,0);
+  const early=e.addPlayer('Gast 1','player1',()=>{});
+  assert.ok(e.kart(early.pid));
+  assert.equal(e.karts.length,24);
+  for(let i=0;i<250;i++)e.tick(1/60);
+  const previous=e.kart(a.pid);previous.prog=.4;
+  const late=e.addPlayer('Gast 2','player2',()=>{});
+  const kart=e.kart(late.pid);
+  assert.ok(kart.prog<=0&&kart.item===null&&kart.finishT===null);
+  assert.equal(previous.prog,.4);
+  e.disconnect(late.pid,late.tag);kart.prog=.2;
+  assert.equal(e.addPlayer('Gast 2','player2',()=>{}).pid,late.pid);
+  assert.equal(e.kart(late.pid).prog,.2);
+  for(let i=3;i<24;i++)e.addPlayer('Gast '+i,'player'+i,()=>{});
+  assert.equal(e.karts.every(k=>k.pid),true);
+  assert.equal(e.addPlayer('Gast 24','player24',()=>{}).error,'full');
+  assert.equal(e.karts.length,24);
+});
+
 test('same-origin server: 24 real sockets, guest/teacher reconnect, permissions, quiz engine and results',{timeout:26000+hold*1000},async t=>{
   const {origin,client}=await fixture(t);
   const health=await fetch(origin+'/healthz');assert.deepEqual(await health.json(),{ready:true,protocol:1});

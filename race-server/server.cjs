@@ -141,7 +141,6 @@ function createRaceServer({
           if(!name){rejected('name');return;}
           const existing=r.engine.findByName(name.toLowerCase());
           if(existing&&existing.token!==m.token){rejected('taken');return;}
-          if(!existing&&(r.engine.phase==='race'||r.engine.phase==='countdown')){rejected('started');return;}
           if(!existing&&r.names.has(name.toLowerCase())&&r.names.get(name.toLowerCase())!==m.token){rejected('taken');return;}
           if(!existing&&r.names.size>=100){rejected('full');return;}
           const seat=r.engine.addPlayer(name,m.token,value=>send(ws,value));

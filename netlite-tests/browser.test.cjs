@@ -252,6 +252,20 @@ async function run(){
     await starts(hOff,1);
     await pOff.waitForFunction(()=>netProbe.receive.some(({d})=>typeof d==='string'&&JSON.parse(d).k?.length===2));
     assert.ok(await pOff.evaluate(()=>netProbe.receive.every(({d})=>typeof d==='string')));
+    await Promise.all([pOff,hOff].map(x=>x.close()));
+    const midHost=await host('/new');
+    const early=await guest(midHost,'/new','Frühstart');
+    await starts(midHost,23);
+    await early.waitForFunction(()=>netProbe.receive.some(({d})=>d instanceof ArrayBuffer&&QuizKartNetLite.unpack(d)?.ph==='race'));
+    const late=await guest(midHost,'/new','Spätstart');
+    await late.waitForFunction(()=>!document.querySelector('#hud').classList.contains('hidden'));
+    assert.doesNotMatch(await late.locator('body').innerText(),/Du schaust zu/);
+    await late.waitForFunction(()=>netProbe.receive.some(({d})=>d instanceof ArrayBuffer&&QuizKartNetLite.unpack(d)?.k.length===24));
+    const at=await late.evaluate(()=>netProbe.send.length);
+    await late.keyboard.down('ArrowUp');
+    await late.waitForFunction(n=>netProbe.send.slice(n).some(({d})=>typeof d==='string'&&JSON.parse(d).t==='pos'&&JSON.parse(d).v>10),at);
+    await late.keyboard.up('ArrowUp');
+    console.log('Late guest drove immediately in a 24-kart race, replacing a bot.');
     assert.deepEqual(errors,[]);
     console.log('Mixed versions in both directions, legacy switch, reliable fallback, acceleration, pause/resume, quiz answer and results passed.');
   }finally{await browser.close();serve.close();}
