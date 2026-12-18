@@ -70,11 +70,11 @@ test('open DK, Royal and Wario flights keep isolated deck, progress and landing 
   for(const shift of [-72,-36,0,36,72])for(const speed of [0,140,245,450]){
     const start=approach-Math.round(26/sample);
     const k=fromHere(g,start,shift,speed,0);
-    let maxAt=start, minSpeed=Infinity, sawGap=false, ticks=0;
+    let maxAt=start, minSpeed=Infinity, sawGap=false, ticks=0, flightTicks=0;
     let flags=1;
     for(;ticks<600;ticks++){
       const at=k.lastIdx,p=g.pts[at],isAir=Boolean(p.z&128);
-      if(isAir){sawGap=true;minSpeed=Math.min(minSpeed,k.v);}
+      if(isAir){sawGap=true;flightTicks++;minSpeed=Math.min(minSpeed,k.v);}
       if(sawGap&&at>=land+2)break;
       a.ok(Number.isFinite(k.x+k.y+k.v+k.a),def.name+' non-finite motion');
       a.ok(!k.fell&&!k.onSc,def.name+' no fall or cross-deck transfer');
@@ -89,10 +89,40 @@ test('open DK, Royal and Wario flights keep isolated deck, progress and landing 
       k.lastIdx=qa.project(k.x,k.y,k.lastIdx).i;
     }
     const match=qa.project(k.x,k.y,k.lastIdx);
+    if(i===18)a.ok(flightTicks*dt>3.85&&flightTicks*dt<4.1,def.name+' airtime '+flightTicks*dt);
+    else a.ok(flightTicks*dt<2.2,def.name+' should retain its shorter jump');
     a.ok(sawGap&&match.i>=land&&ticks<600&&minSpeed>=150&&match.d<108,
       def.name+' unsafe actual gap exit '+JSON.stringify({shift,speed,ticks,sawGap,minSpeed,index:match.i/g.N,d:match.d}));
   }
  }
+});
+test('real DK engine flight is 4 seconds, including fresh snapshots and rejected mid-air position updates',()=>{
+  const {engine:e,allowed,pack}=require('../race-server/engine.cjs').createEngine();
+  const pid=e.addPlayer('Kart','dk-timer',()=>{}).pid;
+  e.startRace([],2,0,18,allowed,0,0);
+  for(let i=0;i<240;i++)e.tick(dt);
+  const g=qa.geometry(18),gap=g.mainGap,k=e.kart(pid);
+  Object.assign(k,fromHere(g,gap.lip-3,35,440,0),{prog:(gap.lip-3)/g.N,inp:1});
+  let entered,exited,checked=false;
+  for(let tick=0;tick<360;tick++){
+    e.tick(dt);
+    const airborne=(g.pts[k.lastIdx].z&128)!==0;
+    if(airborne&&entered==null)entered=e.raceT;
+    if(airborne&&!checked&&e.raceT-entered>1.5){
+      const before=[k.x,k.y,k.lastIdx],landing=g.pts[gap.land];
+      e.acceptPos(k,{x:landing.x,y:landing.y,a:landing.ang,v:440,e:k.epoch,s:100});
+      a.deepEqual([k.x,k.y,k.lastIdx],before);
+      const snap=e.snapshot();snap.n=261;
+      const decoded=require('../quizkart-netlite.js').unpack(Uint8Array.from(new Uint8Array(pack(snap))).buffer);
+      a.equal(decoded.k[0][14],k.lastIdx);
+      checked=true;
+    }
+    a.equal(k.state,'race');
+    if(!airborne&&entered!=null){exited=e.raceT;break;}
+  }
+  a.ok(checked&&entered!=null&&exited!=null);
+  a.ok(exited-entered>3.85&&exited-entered<4.1,'authoritative flight: '+(exited-entered));
+  a.ok(Math.abs(k.lastIdx-gap.land)<=2);
 });
 test('all 24-player rooms keep normal track IDs and NetLite roundtrip',()=>{
  const {engine,allowed,pack}=require('../race-server/engine.cjs').createEngine();

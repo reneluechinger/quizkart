@@ -55,7 +55,7 @@
     'n64-rainbow-road':        {pads:[.473,.568,.603,.882],  jumps:[.498,.644], hills:[]}
   };
   const mainGaps={
-    'n64-dk-jungle-parkway': {a:.242, lip:.256, land:.291, rise:30, apex:64, kind:'water'},
+    'n64-dk-jungle-parkway': {a:.242, lip:.256, land:.291, rise:30, apex:140, airtime:4, kind:'water'},
     'n64-royal-raceway':     {a:.661, lip:.687, land:.724, rise:25, apex:70, kind:'water'},
     'n64-wario-stadium':     {a:.798, lip:.815, land:.839, rise:22, apex:57, kind:'dirt'}
   };
@@ -75,7 +75,33 @@
       pts[i].h=h0+(h1-h0)*u+spec.apex*Math.sin(Math.PI*u)**2;
       pts[i].z|=gapBit;
     }
-    return {a,lip,land,kind:spec.kind};
+    const gap={a,lip,land,kind:spec.kind};
+    if(spec.airtime){
+      const from=pts[lip],to=pts[land],length=Math.hypot(to.x-from.x,to.y-from.y);
+      const tx=(to.x-from.x)/length,ty=(to.y-from.y)/length;
+      // Ground physics enters the first flagged sample up to one frame
+      // beyond the lip. Budget that small transition in the timed arc.
+      const entryMargin=Math.hypot(pts[lip+1].x-from.x,pts[lip+1].y-from.y);
+      gap.flight={from,to,length,tx,ty,pace:(length-entryMargin)/spec.airtime};
+    }
+    return gap;
+  }
+  // The DK ramp is a guided arc. Derive its phase from the regular x/y
+  // snapshot so a reconnect or guest prediction needs no separate timer.
+  function stepMainGap(geom,k,dt){
+    const g=geom.mainGap,f=g?.flight;
+    if(!f||k.lastIdx<=g.lip||k.lastIdx>=g.land)return false;
+    const {from,to,length,tx,ty,pace}=f;
+    const dx=k.x-from.x,dy=k.y-from.y;
+    const along=Math.min(length,Math.max(0,dx*tx+dy*ty)+pace*dt);
+    const lateral=Math.max(-78,Math.min(78,-dx*ty+dy*tx));
+    // A gentle correction across the river keeps both lanes on the real deck.
+    const drift=lateral*Math.exp(-.46*dt);
+    k.x=from.x+tx*along-ty*drift;k.y=from.y+ty*along+tx*drift;
+    k.a=k.mvA=along>=length?to.ang:Math.atan2(ty,tx);
+    k.v=Math.max(k.v,240);
+    k.onRail=false;k.railT=0;
+    return true;
   }
   // Sample the marked ramp or river/drain bed as two original lightweight ribbons.
   function mainGapQuads(geom,roadWidth,under=false){
@@ -848,5 +874,5 @@
     }
     scene.add(root);
   }
-  globalThis.QuizKartN64=Object.freeze({courses,visual,palette,groupOptions,decorate2D,scenery,compileMainGap,mainGap2D,mainGap3D});
+  globalThis.QuizKartN64=Object.freeze({courses,visual,palette,groupOptions,decorate2D,scenery,compileMainGap,stepMainGap,mainGap2D,mainGap3D});
 })();
