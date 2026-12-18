@@ -77,7 +77,7 @@ channels.onmessage=({data:m})=>{
 `;
 const serve=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
-  const visualFiles={'/quizkart-n64-data.js':'text/javascript','/quizkart-n64.js':'text/javascript','/quizkart-wall-contact.js':'text/javascript','/quizkart-race-server.js':'text/javascript','/quizkart-dirt-stadium.js':'text/javascript','/quizkart-render-sync.js':'text/javascript','/quiz-top3.js':'text/javascript','/quiz-top3.css':'text/css','/quizkart-apex.js':'text/javascript','/quizkart-apex.css':'text/css','/quizkart-apex-poster.svg':'image/svg+xml','/quiz-bank.js':'text/javascript','/quiz-bank-data.js':'text/javascript','/quiz-bank.css':'text/css'};
+  const visualFiles={'/quizkart-n64-data.js':'text/javascript','/quizkart-n64.js':'text/javascript','/quizkart-tournament-peer.js':'text/javascript','/quizkart-tournament-bracket.js':'text/javascript','/quizkart-tournament-peer.css':'text/css','/quizkart-wall-contact.js':'text/javascript','/quizkart-race-server.js':'text/javascript','/quizkart-dirt-stadium.js':'text/javascript','/quizkart-render-sync.js':'text/javascript','/quiz-top3.js':'text/javascript','/quiz-top3.css':'text/css','/quizkart-apex.js':'text/javascript','/quizkart-apex.css':'text/css','/quizkart-apex-poster.svg':'image/svg+xml','/quiz-bank.js':'text/javascript','/quiz-bank-data.js':'text/javascript','/quiz-bank.css':'text/css'};
   if(Object.hasOwn(visualFiles,pathname)){
     res.setHeader('Content-Type',visualFiles[pathname]);res.end(fs.readFileSync(path.join(repo,pathname.slice(1))));return;
   }
@@ -128,6 +128,53 @@ async function run(){
       await h.locator('#sGfx').selectOption('1');
       await h.locator('#sBots').fill(String(bots));
       await h.locator('#btnStart').click();
+    }
+    if(process.env.QK_TOURNAMENT==='1'){
+      const h=await host('/new');
+      const calls=[];
+      await h.locator('#qkPeerTournamentMode').check();
+      await h.locator('#btnStart').click();
+      assert.match(await h.locator('#pRaceMsg').textContent(),/4 bis 24/);
+      const players=[];
+      for(let i=0;i<9;i++)players.push(await guest(h,'/new','T'+i));
+      const lap=async(page,label)=>{
+        await page.waitForFunction(label=>!document.querySelector('#qkPeerTournamentBanner').hidden&&
+          document.querySelector('#qkPeerTournamentBanner').textContent.includes(label),label);
+        return page.evaluate(()=>netProbe.receive.map(({d})=>QuizKartNetLite.readFast(d)).filter(s=>s?.ph==='countdown'||s?.ph==='race').at(-1));
+      };
+      const latest=async(page,count)=>page.waitForFunction(count=>{
+        const s=netProbe.receive.map(({d})=>QuizKartNetLite.readFast(d)).filter(s=>s?.ph==='countdown'||s?.ph==='race').at(-1);
+        return s?.k.length===count;
+      },count);
+      await starts(h,12,'5');
+      for(let i=0;i<players.length;i++){
+        await lap(players[i],'Gruppe '+String.fromCharCode(65+Math.floor(i/3)));
+        await latest(players[i],3);
+      }
+      const ins=await Promise.all([players[0],players[3],players[6]].map(p=>lap(p,'Gruppe')));
+      assert.ok(ins.every(s=>s.tr===5));
+      assert.equal(new Set(ins.flatMap(s=>s.k.map(k=>k[0]))).size,9);
+      assert.equal(await h.locator('#sTrack').isDisabled(),true);
+      const late=await guest(h,'/new','Nachzügler');
+      await lap(late,'Loser-Bracket');await latest(late,1);
+      for(let n=0;n<4;n++){
+        await h.locator('#qkPeerTournamentEnd').click();
+        const next=h.locator('#qkPeerTournamentNext');
+        await next.waitFor({state:'visible'});
+        assert.ok(await next.isEnabled());
+        await next.click();
+        calls.push(await h.locator('#qkPeerTournamentMatches button').allTextContents());
+        if(n===0){assert.equal(calls[n].filter(x=>x.startsWith('Duell')).length,3);await latest(late,4);}
+        if(n===1)assert.equal(calls[n].filter(x=>x.startsWith('Freilos')).length,1);
+        if(n===2)assert.ok(calls[n].some(x=>x.startsWith('Finale')));
+      }
+      assert.match(await h.locator('#qkPeerTournamentStatus').textContent(),/gewinnt das Turnier/);
+      await late.waitForFunction(()=>document.querySelector('#qkPeerTournamentBanner').textContent.includes('gewinnt das Turnier'));
+      await h.locator('#btnStop').click();
+      await late.waitForFunction(()=>document.querySelector('#qkPeerTournamentBanner').hidden);
+      assert.deepEqual(errors,[]);
+      console.log('Peer host: 9 racers in 3 isolated groups, late entrant, 3 cross-duels, loser field, bye, final, champion, lobby reset.');
+      return;
     }
     const h=await host('/fixture');
     const p=await guest(h,'/new','Neu');
