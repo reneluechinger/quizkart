@@ -2,7 +2,7 @@
 const requireAt=require;
 const {chromium}=requireAt('playwright-core'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.join(__dirname,'..'),src=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const seam="let _0x348df1=null,_0x1dab76='',_0x333fbe=new Map();";
+const seam="let _0x348df1=null;let _0x1dab76='';let _0x333fbe=new Map;";
 a.equal(src.split(seam).length,2);
 const mock=`window.Peer=class {constructor(id){this.id=id;this.h={};setTimeout(()=>this.h.open?.(id),0)} on(name,cb){this.h[name]=cb;return this;} destroy(){}};`;
 const server=http.createServer((req,res)=>{
@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{
  try{
  const c=await browser.newContext({viewport:{width:1024,height:760},hasTouch:true});
  await c.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
- await c.route('https://unpkg.com/**',r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?mock:fs.readFileSync(path.join(path.dirname(requireAt.resolve('three')),'three.min.js'),'utf8')}));
+ await c.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?mock:fs.readFileSync(path.join(path.dirname(requireAt.resolve('three')),'three.min.js'),'utf8')}));
  async function page(url){
    const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+url);return p;
  }

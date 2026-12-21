@@ -102,7 +102,7 @@ async function run(){
     const context=await browser.newContext({viewport:{width:1024,height:800},hasTouch:true});
     await context.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
     const errors=[];
-    await context.route('https://unpkg.com/**', r=>r.fulfill({contentType:'text/javascript',
+    await context.route(/unpkg\.com|\/vendor\//, r=>r.fulfill({contentType:'text/javascript',
       body:r.request().url().includes('peerjs')?mock:fs.readFileSync(require.resolve('three'),'utf8')}));
     async function page(url){
       const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+url);return p;

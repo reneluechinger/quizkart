@@ -99,7 +99,7 @@ async function run(){
     const gfxProbe=`(()=>{const R=THREE.WebGLRenderer;THREE.WebGLRenderer=function(...args){const r=new R(...args),render=r.render.bind(r);
       r.render=(scene,camera)=>{render(scene,camera);if(scene.getObjectByName('QK N64 scenery'))window.qkPainted3D=scene.background?.name;};return r;};})();`;
     const three=fs.readFileSync(path.join(path.dirname(require.resolve('three')),'three.min.js'),'utf8');
-    await context.route('https://unpkg.com/**', r=>r.fulfill({contentType:'text/javascript',
+    await context.route(/unpkg\.com|\/vendor\//, r=>r.fulfill({contentType:'text/javascript',
       body:r.request().url().includes('peerjs')?mock:three+gfxProbe}));
     async function page(url){
       const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+url);return p;

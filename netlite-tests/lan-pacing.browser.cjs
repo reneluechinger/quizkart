@@ -12,11 +12,11 @@ const httpd=http.createServer((req,res)=>{
 });
 (async()=>{
  await new Promise(ok=>httpd.listen(0,'127.0.0.1',ok));
- const b=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--disable-background-timer-throttling','--disable-renderer-backgrounding']});
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-background-timer-throttling','--disable-renderer-backgrounding']});
  try{
   const c=await b.newContext({viewport:{width:1024,height:800}}),errors=[];
   await c.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
-  await c.route('https://unpkg.com/**', r=>r.request().url().includes('peerjs')?r.fulfill({contentType:'text/javascript',body:mock}):r.abort());
+  await c.route(/unpkg\.com|\/vendor\//, r=>r.request().url().includes('peerjs')?r.fulfill({contentType:'text/javascript',body:mock}):r.abort());
   async function page(url){const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:'+httpd.address().port+url);return p;}
   const h=await page('/?qkhost=light'),g=await page('/'),s=await page('/');
   a.equal(await h.evaluate(()=>Math.round(1000/QuizKartLanPacing.hostFrameInterval(false))),15);
@@ -31,14 +31,15 @@ const httpd=http.createServer((req,res)=>{
   await h.waitForFunction(()=>document.querySelector('#pCount').textContent.trim()==='24');
   await h.locator('#sBots').fill('0'); await h.locator('#sGfx').selectOption('0'); await h.locator('#btnStart').click();
   const id=await g.waitForFunction(()=>netProbe.receive.find(x=>x.d instanceof ArrayBuffer&&QuizKartNetLite.unpack(x.d)?.ph==='race'&&QuizKartNetLite.unpack(x.d).k.length===24)?.id).then(x=>x.jsonValue());
-  const count=p=>p.evaluate(()=>netProbe.send.filter(x=>typeof x.d==='string'&&JSON.parse(x.d)?.t==='pos').length);
+  const count=p=>p.evaluate(()=>netProbe.send.filter(x=>(typeof x.d==='string'?JSON.parse(x.d):QuizKartNetLite.readPosition?.(x.d))?.t==='pos').length);
+  await g.bringToFront();
   const start=await count(g); await g.waitForTimeout(2050); const first=(await count(g))-start;
   a.ok(first>=17&&first<=28,`position hints per 2 s: ${first}`);
   await g.evaluate(id=>netProbe.buffers(id,1500),id);
   const old=await count(g);
   await g.waitForTimeout(400);a.equal(await count(g),old,'a busy position queue gets no stale reports');
   await g.evaluate(id=>netProbe.buffers(id,0),id);
-  await g.waitForFunction(old=>netProbe.send.filter(x=>typeof x.d==='string'&&JSON.parse(x.d)?.t==='pos').length>old,old);
+  await g.waitForFunction(old=>netProbe.send.filter(x=>(typeof x.d==='string'?JSON.parse(x.d):QuizKartNetLite.readPosition?.(x.d))?.t==='pos').length>old,old);
   const down=()=>h.evaluate(id=>netProbe.send.filter(x=>x.id===id).length,id);
   await h.evaluate(id=>netProbe.buffers(id,5000),id);const before=await down();
   await h.waitForTimeout(550);a.equal(await down(),before);

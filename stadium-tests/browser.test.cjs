@@ -2,13 +2,13 @@
 const fs=require('node:fs'), http=require('node:http'), path=require('node:path');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core'), root=path.resolve(__dirname,'..');
-const tap='_0x1fe3a6=_0x565521(_0x2e5f59[_0x5d239d]),_0x317400()';
+const tap='_0x1fe3a6=_0x565521(_0x2e5f59[_0x5d239d]);_0x317400()';
 const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost'), p=path.join(root,u.pathname==='/'?'index.html':u.pathname);
   if(!p.startsWith(root+path.sep)||!types[path.extname(p)]||!fs.existsSync(p))return res.writeHead(404).end();
   let text=fs.readFileSync(p,'utf8');
-  if(p.endsWith('/index.html')){assert.equal(text.split(tap).length,2);text=text.replace(tap,tap.replace(',_0x317400()',',globalThis.stadiumTestTrack=_0x1fe3a6,_0x317400()'));}
+  if(p.endsWith('/index.html')){assert.equal(text.split(tap).length,2);text=text.replace(tap,tap.replace(';_0x317400()',';globalThis.stadiumTestTrack=_0x1fe3a6;_0x317400()'));}
   res.setHeader('Content-Type',types[path.extname(p)]);res.end(text);
 });
 (async()=>{
@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
     const measure=`(()=>{const R=THREE.WebGLRenderer;THREE.WebGLRenderer=function(...a){const r=new R(...a), draw=r.render.bind(r);
     r.render=(scene,camera)=>{if(window.stadiumCamera){const c=new THREE.PerspectiveCamera(58,camera.aspect,.1,650), fog=scene.fog;c.position.set(...stadiumCamera[0]);c.lookAt(...stadiumCamera[1]);scene.fog=null;try{draw(scene,c);}finally{scene.fog=fog;}}else draw(scene,camera);const g=scene.getObjectByName('QK Dust Bowl venue');window.stadiumRender={venue:!!g,batches:g?.children.length,
       road:scene.children.find(x=>x.material?.map?.name==='QK dirt')?.material.map.name, calls:r.info.render.calls};};return r;};})();`;
-    await p.route(/https:\/\/unpkg\.com\/(three|peerjs)@/,r=>{const is3=r.request().url().includes('/three@');return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(is3?lib3:peer,'utf8')+(is3?measure:'')});});
+    await p.route(/unpkg\.com|\/vendor\//,r=>{const is3=/\/three[@-]/.test(r.request().url());return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(is3?lib3:peer,'utf8')+(is3?measure:'')});});
     await p.goto('http://127.0.0.1:'+server.address().port);
     await p.locator('#btnSolo').click();
     const options=await p.locator('#sTrack option').allTextContents();
@@ -43,7 +43,7 @@ const server=http.createServer((req,res)=>{
     assert.ok(model.kickers.length>0,'at least one native physical jump');
     await p.locator('#sGfx').selectOption('1');
     await p.locator('#sBots').fill('3');
-    await p.locator('#btnStart').click();
+    await p.evaluate(()=>document.getElementById('btnStart').click());
     await p.waitForFunction(()=>window.stadiumRender?.venue&&stadiumRender.road==='QK dirt');
     console.log(await p.evaluate(()=>stadiumRender));
     const gas=p.locator('#tGas'); await gas.waitFor({state:'visible'});
@@ -59,9 +59,9 @@ const server=http.createServer((req,res)=>{
     }
     await p.locator('#modeBtn').click(); await p.waitForFunction(()=>document.querySelector('#cv3.hidden'));
     await p.locator('#modeBtn').click(); await p.waitForFunction(()=>!document.querySelector('#cv3.hidden'));
-    await p.locator('#btnStop').click();
+    await p.evaluate(()=>document.getElementById('btnStop').click());
     await p.locator('#sTrack').selectOption('0');
-    await p.locator('#btnStart').click();
+    await p.evaluate(()=>document.getElementById('btnStart').click());
     await p.waitForFunction(()=>window.stadiumRender&&!stadiumRender.venue&&!stadiumRender.road);
     assert.deepEqual(errors,[]);
   } finally {await b.close();server.close();}

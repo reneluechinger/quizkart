@@ -2,7 +2,7 @@
 const {chromium}=require('playwright-core');
 const a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const repo=path.join(__dirname,'..'),raw=fs.readFileSync(path.join(repo,'index.html'),'utf8');
-const seam='let qkTrainFrame=0,qkTrainClock={};';
+const seam='let qkTrainFrame=0;let qkTrainClock={};';
 a.equal(raw.split(seam).length,2);
 const html=raw.replace(seam,seam+`
 globalThis.dkJumpQA={
@@ -36,7 +36,7 @@ const serve=http.createServer((req,res)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{localStorage.setItem('quizkart-3d','0');localStorage.setItem('quizkart-light','1');});
   const three=fs.readFileSync(path.join(path.dirname(require.resolve('three')),'three.min.js'),'utf8');
-  await page.route('https://unpkg.com/**',r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?'':three}));
+  await page.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?'':three}));
   await page.goto('http://127.0.0.1:'+serve.address().port+'/');
   await page.locator('#btnSolo').click();
   await page.evaluate(()=>{

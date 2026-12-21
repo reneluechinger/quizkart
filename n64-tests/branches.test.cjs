@@ -8,7 +8,7 @@ for(const f of ['quizkart-dirt-stadium.js','quizkart-n64-data.js','quizkart-n64-
 const inline=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)]
   .find(m=>m[1].includes('class _0x257d87'))[1];
 new vm.Script(inline.slice(0,inline.indexOf('const _0x1c5d68='))+
-  'globalThis.qa={defs:_0x2e5f59,select:_0xf6043d,live:()=>_0x1fe3a6,project:_0x11c7de,wall:_0x4b7b9f,shot:qkBranchFlags,read:qkBranchIndex,engine:()=>new _0x257d87()};}()));'+inline.slice(inline.indexOf('function a0_0x5d4e('))).runInContext(scope);
+  'globalThis.qa={defs:_0x2e5f59,select:_0xf6043d,live:()=>_0x1fe3a6,project:_0x11c7de,wall:_0x4b7b9f,shot:qkBranchFlags,read:qkBranchIndex,engine:()=>new _0x257d87()};}());').runInContext(scope);
 
 for(const [id,expected] of [[19,3],[8,2]])test('all alternative lanes of '+scope.qa.defs[id].name+' have real entrances, exits and progress',()=>{
  scope.qa.select(id);

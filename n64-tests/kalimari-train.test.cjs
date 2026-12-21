@@ -5,8 +5,8 @@ const scope=vm.createContext({TextEncoder,TextDecoder},{codeGeneration:{strings:
 for(const f of ['quizkart-dirt-stadium.js','quizkart-n64-data.js','quizkart-n64-branches-data.js','quizkart-branch-routes.js','quizkart-n64.js','quizkart-kalimari-train.js','quizkart-wall-contact.js','quizkart-netlite.js'])
  new vm.Script(fs.readFileSync(path.join(root,f),'utf8')).runInContext(scope);
 const game=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('class _0x257d87'))[1];
-const exportsLine='globalThis.qa={defs:_0x2e5f59,select:_0xf6043d,live:()=>_0x1fe3a6,project:_0x11c7de,engine:()=>new _0x257d87()};}()));';
-new vm.Script(game.slice(0,game.indexOf('const _0x1c5d68='))+exportsLine+game.slice(game.indexOf('function a0_0x5d4e('))).runInContext(scope);
+const exportsLine='globalThis.qa={defs:_0x2e5f59,select:_0xf6043d,live:()=>_0x1fe3a6,project:_0x11c7de,engine:()=>new _0x257d87()};}());';
+new vm.Script(game.slice(0,game.indexOf('const _0x1c5d68='))+exportsLine).runInContext(scope);
 const api=scope.QuizKartKalimariTrain,{qa}=scope;
 qa.select(9);
 const track=qa.live().train,cycle=track.length/track.speed;

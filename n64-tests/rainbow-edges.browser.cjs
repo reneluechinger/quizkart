@@ -45,7 +45,7 @@ const server=http.createServer((req,res)=>{
        if(o.geometry?.name==='QK Rainbow painted edge')edges++;});
      window.rimThree={sky:scene.background?.name||'',rails,edges};};
     return r;};})();`;
-  await p.route('https://unpkg.com/**',r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('/three@')?fs.readFileSync(three,'utf8')+probe:''}));
+  await p.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({contentType:'text/javascript',body:/\/three[@-]/.test(r.request().url())?fs.readFileSync(three,'utf8')+probe:''}));
   await p.goto('http://127.0.0.1:'+server.address().port);
   await p.locator('#btnSolo').click();
   await p.locator('#sGfx').selectOption('1');

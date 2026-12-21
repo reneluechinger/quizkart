@@ -18,8 +18,8 @@ function createRaceServer({
   const allowed = new Set(fs.readdirSync(root).filter(x=>/^(?:quiz[\w-]*\.(?:js|css|svg))$/.test(x)));
   const html = fs.readFileSync(path.join(root,'index.html'),'utf8')
     .replace('<head>', '<head><meta name="quizkart-race-server" content="1">')
-    .replace(/<script src="https:\/\/unpkg\.com\/peerjs[^"]+"><\/script>/,'')
-    .replace(/https:\/\/unpkg\.com\/three[^"]+/, './vendor/three.min.js')
+    .replace(/<script src="\.\/vendor\/peerjs[^"]+"><\/script>/,'')
+    .replace(/\.\/vendor\/three-[^"]+/, './vendor/three.min.js')
     .replace('Dieses Gerät ist der Host und muss bis zum Schluss offen bleiben.','Der Rennserver hält den Raum auch ohne diesen Tab offen.');
   if(!html.includes('name="quizkart-race-server"')) throw Error('Missing server mode marker');
   const assets = new Map([...allowed].map(x=>['/'+x,fs.readFileSync(path.join(root,x))]));

@@ -18,7 +18,7 @@ const serve=http.createServer((req,res)=>{
     const context=await browser.newContext({viewport:{width:820,height:1180},isMobile:true,hasTouch:true});
     const errors=[];
     context.setDefaultTimeout(15000);
-    await context.route('https://unpkg.com/**',r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?mock:three}));
+    await context.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?mock:three}));
     await context.route('https://fonts.googleapis.com/**',r=>r.abort());
     await context.addInitScript(()=>{
       localStorage.setItem('quizkart-3d','0');

@@ -5,7 +5,7 @@ for(const f of ['quizkart-dirt-stadium.js','quizkart-n64-data.js','quizkart-n64-
  new vm.Script(fs.readFileSync(path.join(root,f),'utf8')).runInContext(scope);
 const game=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('class _0x257d87'))[1];
 new vm.Script(game.slice(0,game.indexOf('const _0x1c5d68='))+
- 'globalThis.qa={defs:_0x2e5f59,select:_0xf6043d,live:()=>_0x1fe3a6,engine:()=>new _0x257d87()};}()));'+game.slice(game.indexOf('function a0_0x5d4e('))).runInContext(scope);
+ 'globalThis.qa={defs:_0x2e5f59,select:_0xf6043d,live:()=>_0x1fe3a6,engine:()=>new _0x257d87()};}());').runInContext(scope);
 const I=scope.QuizKartTrackInteractions,{qa}=scope;
 test('all 16 circuits have real dynamic features or keep their train / stadium gap; stock tracks unaffected',()=>{
  let count=0;

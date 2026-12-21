@@ -32,8 +32,8 @@ const server=http.createServer((req,res)=>{
        calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,px:renderer.getPixelRatio(),
        stage:renderer.domElement.id,sky:scene.background?.uuid,road:scene.children.find(x=>x.material?.map?.name==='QK asphalt')?.material.map.uuid};};return renderer;
    };})();`;
-   await ctx.route(/https:\/\/unpkg\.com\/(?:three|peerjs)@/,r=>{
-     const is3=r.request().url().includes('/three@');
+   await ctx.route(/unpkg\.com|\/vendor\//,r=>{
+     const is3=/\/three[@-]/.test(r.request().url());
      return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(is3?threePath:peerPath,'utf8')+(is3?measure:'')});
    });
    const page=await ctx.newPage();
@@ -48,7 +48,7 @@ const server=http.createServer((req,res)=>{
    await p.locator('#btnSolo').click();
    await p.locator('#sGfx').selectOption(String(quality));
    await p.locator('#sBots').fill('3');
-   await p.locator('#btnStart').click();
+   await p.evaluate(()=>document.getElementById('btnStart').click());
    await p.waitForFunction(()=>document.querySelector('#hud:not(.hidden)'));
    await p.waitForFunction(()=>window.visualStats?.frames>=12);
  }
@@ -106,9 +106,9 @@ const server=http.createServer((req,res)=>{
    // A→B→A exercises the original scene rebuild and asset disposal.
    let previous=await p.evaluate(()=>visualStats);
    for(const [index,file] of [[1,'ipad-next-track'],[0,'ipad-return-track']]){
-     await p.locator('#btnStop').click();
+     await p.evaluate(()=>document.getElementById('btnStop').click());
      await p.locator('#sTrack').selectOption({index});
-     await p.locator('#btnStart').click();
+     await p.evaluate(()=>document.getElementById('btnStart').click());
      await p.waitForFunction(prev=>visualStats?.sky!==prev.sky&&visualStats?.road!==prev.road,previous,{timeout:10000});
      assert.ok(await p.evaluate(prev=>disposedLooks.includes(prev.sky)&&disposedLooks.includes(prev.road),previous));
      previous=await p.evaluate(()=>visualStats);

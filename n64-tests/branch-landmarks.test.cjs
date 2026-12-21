@@ -7,7 +7,7 @@ const api=ctx.QuizKartN64, scale=.05, mx=new T.Matrix4(), pt=new T.Vector3();
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const g=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('class _0x257d87'))?.[1];
 new vm.Script(g.slice(0,g.indexOf('const _0x1c5d68='))+
-  'globalThis.tests={tracks:_0x2e5f59,geometry:_0x565521};}()));'+g.slice(g.indexOf('function a0_0x5d4e('))).runInContext(ctx);
+  'globalThis.tests={tracks:_0x2e5f59,geometry:_0x565521};}());').runInContext(ctx);
 const compileCases=()=>Object.entries(ctx.QuizKartN64BranchData).map(([id,specs])=>{
   const main=ctx.tests.geometry(ctx.tests.tracks.find(x=>x.id===id));
   return [id,specs.map((s,i)=>ctx.QuizKartBranchRoutes.compile(s,main,i))];

@@ -19,8 +19,8 @@ const server=http.createServer((req,res)=>{
   const three=path.join(path.dirname(require.resolve('three')),'three.min.js');
   const probe=`(()=>{const R=THREE.WebGLRenderer;THREE.WebGLRenderer=function(...x){const r=new R(...x),render=r.render.bind(r);
     r.render=(scene,camera)=>{render(scene,camera);const d=scene.getObjectByName('QK N64 scenery');window.retroFrame={sky:scene.background?.name||'',scenery:d?.children.length||0,calls:r.info.render.calls,gapVertices:scene.getObjectByName('QK race ramp and gap')?.geometry.attributes.position.count||0};};return r;};})();`;
-  await p.route('https://unpkg.com/**',route=>route.fulfill({contentType:'text/javascript',
-    body:route.request().url().includes('/three@')?fs.readFileSync(three,'utf8')+probe:''}));
+  await p.route(/unpkg\.com|\/vendor\//,route=>route.fulfill({contentType:'text/javascript',
+    body:/\/three[@-]/.test(route.request().url())?fs.readFileSync(three,'utf8')+probe:''}));
   await p.goto('http://127.0.0.1:'+server.address().port);
   await p.locator('#btnSolo').click();
   const groups=await p.locator('#sTrack optgroup').evaluateAll(gs=>gs.map(g=>[g.label,g.children.length]));

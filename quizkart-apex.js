@@ -245,15 +245,16 @@
   }
   function box(three,color) {
     return safe(() => {
-      const [c,g]=canvas(64,64), dim=color==='#b4b2a9';
-      const edge=dim?'#668092':'#8ceefc';
-      g.fillStyle=dim?'#233244':'#102347';g.fillRect(0,0,64,64);
-      g.strokeStyle=edge;g.lineWidth=2;g.strokeRect(3,3,58,58);
-      g.fillStyle=edge;
-      for(const [x,y] of [[6,6],[53,6],[6,53],[53,53]])g.fillRect(x,y,5,5);
-      g.font='900 40px system-ui,sans-serif';g.textBaseline='middle';g.textAlign='center';
-      g.fillStyle=dim?'#a9b8c8':'#fff2cd';g.fillText('?',32,35);
-      const tex=new three.CanvasTexture(c);tex.generateMipmaps=false;tex.minFilter=three.LinearFilter;return tex;
+      // Light surface: every box gets its own colour from the instance tint.
+      const [c,g]=canvas(128,128), dim=color==='#b4b2a9';
+      const shade=g.createLinearGradient(0,0,128,128);
+      shade.addColorStop(0,dim?'#76808c':'#ffffff');shade.addColorStop(1,dim?'#5a636e':'#d9d9e4');
+      g.fillStyle=shade;g.fillRect(0,0,128,128);
+      g.lineWidth=9;g.strokeStyle=dim?'#8d97a3':'#ffffff';g.strokeRect(9,9,110,110);
+      g.font='900 88px system-ui,sans-serif';g.textBaseline='middle';g.textAlign='center';g.lineJoin='round';
+      g.lineWidth=15;g.strokeStyle=dim?'#39424e':'#14213d';g.strokeText('?',64,69);
+      g.fillStyle=dim?'#a9b3bf':'#ffffff';g.fillText('?',64,69);
+      const tex=new three.CanvasTexture(c);tex.name='QK box';tex.minFilter=three.LinearMipmapLinearFilter;return tex;
     },null);
   }
   function kart(three,trim,dark){

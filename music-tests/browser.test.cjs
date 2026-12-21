@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
    window.Audio=function(...args){const a=new Audio0(...args);window.qkQaAudio.push(a);return a;};
   });
   const three=fs.readFileSync(path.join(path.dirname(require.resolve('three')),'three.min.js'),'utf8');
-  await p.route('https://unpkg.com/**',r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('/three@')?three:''}));
+  await p.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({contentType:'text/javascript',body:/\/three[@-]/.test(r.request().url())?three:''}));
   await p.goto('http://127.0.0.1:'+server.address().port);
   a.equal(await p.evaluate(()=>qkQaAudio.length),0);
   await p.locator('#btnSolo').click();

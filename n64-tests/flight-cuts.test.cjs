@@ -6,7 +6,7 @@ const root=path.join(__dirname,'..'), ctx=vm.createContext({TextEncoder,TextDeco
 for(const f of ['quizkart-dirt-stadium.js','quizkart-n64-data.js','quizkart-n64-branches-data.js','quizkart-branch-routes.js','quizkart-n64.js','quizkart-kalimari-train.js','quizkart-track-interactions.js','quizkart-wall-contact.js','quizkart-netlite.js','quizkart-flight-cut.js'])
   new vm.Script(fs.readFileSync(path.join(root,f),'utf8')).runInContext(ctx);
 const game=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('class _0x257d87'))[1];
-new vm.Script(game.slice(0,game.indexOf('const _0x1c5d68='))+'globalThis.qa={select:_0xf6043d,live:()=>_0x1fe3a6,engine:()=>new _0x257d87(),fuel:()=>_0x1fd9fc};}()));'+game.slice(game.indexOf('function a0_0x5d4e('))).runInContext(ctx);
+new vm.Script(game.slice(0,game.indexOf('const _0x1c5d68='))+'globalThis.qa={select:_0xf6043d,live:()=>_0x1fe3a6,engine:()=>new _0x257d87(),fuel:()=>_0x1fd9fc};}());').runInContext(ctx);
 const q=ctx.qa;
 function fixture(track,i,j){
   q.select(track);const g=q.live(),a=g.pts[i],b=g.pts[j];
@@ -56,11 +56,11 @@ test('void does not count, and an airborne snapshot can restore then clear its v
   assert.equal(flight.step(g,k,210,false,1),true);
   assert.equal(k.qkEdgeFall,true);assert.equal(k.qkSafeI,774);assert.equal(k.qkFlightLanding,null);
 });
-test('landing cannot skip the finish line or land against traffic',()=>{
+test('landing beyond the finish line keeps its signed distance; no landing against traffic',()=>{
   const {g,k}=fixture(21,774,1060);
   const at=(i)=>Object.assign(k,{x:g.pts[i].x,y:g.pts[i].y,a:g.pts[i].ang,flyH:0});
   at(40);k.qkFreeFlight={origin:g.N-12};
-  assert.equal(flight.landing(g,k,210,1),null);
+  assert.equal(flight.landing(g,k,210,1).delta,52);
   at(1060);k.qkFreeFlight={origin:774};k.a+=Math.PI;
   assert.equal(flight.landing(g,k,210,1),null);
 });

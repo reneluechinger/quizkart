@@ -15,7 +15,7 @@ const httpd=http.createServer((req,res)=>{
  try{
   const opts={viewport:{width:820,height:660}}, c=await b.newContext(opts), errors=[];
   await c.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
-  await c.route('https://unpkg.com/**', r=>r.request().url().includes('peerjs')?r.fulfill({contentType:'text/javascript',body:mock}):r.abort());
+  await c.route(/unpkg\.com|\/vendor\//, r=>r.request().url().includes('peerjs')?r.fulfill({contentType:'text/javascript',body:mock}):r.abort());
   async function page(url){const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:'+httpd.address().port+url);return p;}
   const h=await page('/?qkhost=light'), g=await page('/');
   await g.setViewportSize({width:667,height:375});

@@ -32,7 +32,7 @@ const server=http.createServer((req,res)=>{
         window.qaBranchFrame={names,sky:scene.background?.name||'', cave:!!scene.getObjectByName('QK Koopa cave gates'), rail:!!scene.getObjectByName('QK Kalimari railway')};};
       return r;
     };})();`;
-    await p.route('https://unpkg.com/**',r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('/three@')?fs.readFileSync(three,'utf8')+probe:''}));
+    await p.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({contentType:'text/javascript',body:/\/three[@-]/.test(r.request().url())?fs.readFileSync(three,'utf8')+probe:''}));
     await p.goto('http://127.0.0.1:'+server.address().port);
     await p.locator('#btnSolo').click();
     await p.locator('#sGfx').selectOption('1');

@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
   for(const [width,height,touch,classic] of [[1180,820,true,false],[820,1180,true,false],[844,390,true,false],[390,844,true,false],[1180,820,true,true],[1440,900,false,false]]){
    const context=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
    await context.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
-   await context.route('https://unpkg.com/**',r=>r.fulfill({contentType:'text/javascript',body:''}));
+   await context.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({contentType:'text/javascript',body:''}));
    const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.goto(base+(classic?'/?qklook=classic':'/'));
    await p.locator('#btnSolo').click();await p.locator('#sBots').fill('0');await p.locator('#btnStart').click();

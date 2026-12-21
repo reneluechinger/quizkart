@@ -85,7 +85,7 @@ const serve=http.createServer((req,res)=>{
   if(!['/','/fixture','/old','/new'].includes(pathname))return res.writeHead(404).end();
   res.setHeader('Content-Type','text/html; charset=utf-8');
   if(pathname==='/fixture'){
-    const seam="let _0x348df1=null,_0x1dab76='',_0x333fbe=new Map();";
+    const seam="let _0x348df1=null;let _0x1dab76='';let _0x333fbe=new Map;";
     const fixture=patched.toString();
     assert.equal(fixture.split(seam).length,2);
     // Test-only seam triggers the actual pickup/answer code, independent of bot physics.
@@ -102,7 +102,7 @@ async function run(){
     const context=await browser.newContext({viewport:{width:1024,height:800},hasTouch:true});
     await context.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
     const errors=[];
-    await context.route('https://unpkg.com/**', r=>r.fulfill({contentType:'text/javascript',
+    await context.route(/unpkg\.com|\/vendor\//, r=>r.fulfill({contentType:'text/javascript',
       body:r.request().url().includes('peerjs')?mock:fs.readFileSync(path.join(path.dirname(require.resolve('three')),'three.min.js'),'utf8')}));
     async function page(url){
       const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+url);return p;
@@ -235,7 +235,7 @@ async function run(){
     const before=await p.evaluate(()=>netProbe.send.length);
     await p.evaluate(()=>document.activeElement?.blur());
     await p.keyboard.down('ArrowUp');
-    await p.waitForFunction(n=>netProbe.send.slice(n).some(({d})=>typeof d==='string' && JSON.parse(d).t==='pos' && JSON.parse(d).v>10),before);
+    await p.waitForFunction(n=>netProbe.send.slice(n).some(({d})=>{const m=typeof d==='string'?JSON.parse(d):QuizKartNetLite.readPosition?.(d);return m?.t==='pos'&&m.v>10;}),before);
     await p.keyboard.up('ArrowUp');
 
     await h.waitForFunction(()=>netProbe.send.filter(({d})=>d instanceof ArrayBuffer &&
@@ -309,7 +309,7 @@ async function run(){
     await late.waitForFunction(()=>netProbe.receive.some(({d})=>d instanceof ArrayBuffer&&QuizKartNetLite.unpack(d)?.k.length===24));
     const at=await late.evaluate(()=>netProbe.send.length);
     await late.keyboard.down('ArrowUp');
-    await late.waitForFunction(n=>netProbe.send.slice(n).some(({d})=>typeof d==='string'&&JSON.parse(d).t==='pos'&&JSON.parse(d).v>10),at);
+    await late.waitForFunction(n=>netProbe.send.slice(n).some(({d})=>{const m=typeof d==='string'?JSON.parse(d):QuizKartNetLite.readPosition?.(d);return m?.t==='pos'&&m.v>10;}),at);
     await late.keyboard.up('ArrowUp');
     console.log('Late guest drove immediately in a 24-kart race, replacing a bot.');
     assert.deepEqual(errors,[]);

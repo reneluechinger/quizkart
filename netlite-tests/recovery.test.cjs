@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{const file=new URL(req.url,'http://lo
   try{
    const c=await b.newContext({viewport:{width:800,height:570}});
    await c.addInitScript(()=>localStorage.setItem('quizkart-3d','0'));
-   await c.route('https://unpkg.com/**',r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?mock:fs.readFileSync(require.resolve('three'),'utf8')}));
+   await c.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?mock:fs.readFileSync(require.resolve('three'),'utf8')}));
    const p=await c.newPage(),h=await c.newPage(), errors=[];
    for(const pg of [p,h]){pg.on('pageerror',e=>errors.push(e.message));await pg.goto('http://127.0.0.1:'+server.address().port);}
    await h.locator('#btnHost').click();

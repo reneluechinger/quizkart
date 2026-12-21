@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const repo=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(repo,'index.html'),'utf8');
-const seam='let qkTrainFrame=0,qkTrainClock={};';
+const seam='let qkTrainFrame=0;let qkTrainClock={};';
 assert.equal(html.split(seam).length,2);
 const patched=html.replace(seam,seam+`
 window.trainQa={
@@ -95,7 +95,7 @@ const serve=http.createServer((req,res)=>{
 (async()=>{
  await new Promise(r=>serve.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+serve.address().port+'/';
- const b=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{
   const c=await b.newContext({viewport:{width:1024,height:730},hasTouch:true});
   await c.addInitScript(()=>{
@@ -108,7 +108,7 @@ const serve=http.createServer((req,res)=>{
     r.render=(scene,camera)=>{render(scene,camera);const train=scene.getObjectByName('QK Kalimari train');
       if(train){const loco=train.children[0];trainProbe.threeD={x:loco.position.x,z:loco.position.z,cars:train.children.filter(x=>x.name.startsWith('Kalimari ')).length};}};return r;
   };})();`;
-  await c.route('https://unpkg.com/**',r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?mock:three+probe}));
+  await c.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({contentType:'text/javascript',body:r.request().url().includes('peerjs')?mock:three+probe}));
   const errors=[];
   async function page(){const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);return p;}
   const h=await page(),g=await page();
@@ -119,6 +119,7 @@ const serve=http.createServer((req,res)=>{
   await h.waitForFunction(()=>document.querySelector('#pPlayers').textContent.includes('Trainfahrer'));
   await h.locator('#sTrack').selectOption('9');await h.locator('#sGfx').selectOption('1');await h.locator('#btnStart').click();
   await g.waitForFunction(()=>netProbe.receive.some(({d})=>d instanceof ArrayBuffer&&QuizKartNetLite.unpack(d)?.tr===9&&QuizKartNetLite.unpack(d)?.ph==='race'));
+  await g.bringToFront();
   const mode=g.locator('#modeBtn');
   if(await g.locator('#cv3').evaluate(e=>e.classList.contains('hidden')))await mode.click();
   await g.waitForFunction(()=>window.trainProbe.threeD?.cars===3);

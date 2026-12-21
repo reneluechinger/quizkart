@@ -32,7 +32,7 @@ async function run(){
   args:[...(mini?mini.args:[]),'--no-sandbox']});
  try{
   const ctx=await browser.newContext();
-  await ctx.route('https://unpkg.com/**',r=>r.fulfill({body:'',contentType:'text/javascript'}));
+  await ctx.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({body:'',contentType:'text/javascript'}));
   const page=await ctx.newPage();
   page.on('pageerror',e=>{throw e});
   const base='http://127.0.0.1:'+server.address().port;

@@ -9,7 +9,7 @@ for(const f of ['quizkart-dirt-stadium.js','quizkart-n64-data.js',...optional,'q
 const inline=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)]
   .find(m=>m[1].includes('class _0x257d87'))[1];
 new vm.Script(inline.slice(0,inline.indexOf('const _0x1c5d68='))+
-  'globalThis.qa={defs:_0x2e5f59,geometry:i=>_0x565521(_0x2e5f59[i]),select:_0xf6043d,project:_0x11c7de,step:_0x1918c7,engine:new _0x257d87(),allowed:_0x364e71};}()));'+inline.slice(inline.indexOf('function a0_0x5d4e('))).runInContext(scope);
+  'globalThis.qa={defs:_0x2e5f59,geometry:i=>_0x565521(_0x2e5f59[i]),select:_0xf6043d,project:_0x11c7de,step:_0x1918c7,engine:new _0x257d87(),allowed:_0x364e71};}());').runInContext(scope);
 const {qa}=scope;
 const dt=1/60;
 function fromHere(g,i,shift=0,speed=265,offset=-18){

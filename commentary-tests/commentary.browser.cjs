@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--disable-background-timer-throttling']});
  try{
   const c=await b.newContext({hasTouch:true,viewport:{width:1100,height:800}});
-  await c.route('https://unpkg.com/**',r=>r.request().url().includes('peerjs')?r.fulfill({contentType:'text/javascript',body:mock}):r.abort());
+  await c.route(/unpkg\.com|\/vendor\//,r=>r.request().url().includes('peerjs')?r.fulfill({contentType:'text/javascript',body:mock}):r.abort());
   await c.addInitScript(()=>{
    localStorage.setItem('quizkart-3d','0');
    const voices=[{lang:'de-DE',name:'Deutsch',localService:true},{lang:'de-CH',name:'Schweizer Teststimme',localService:true},{lang:'de-CH',name:'Microsoft Leni Online (Natural) - German (Switzerland)',localService:false}];

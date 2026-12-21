@@ -92,7 +92,7 @@ async function replay(p,url){
  try {
    const ctx=await browser.newContext(),p=await ctx.newPage(),errors=[];
    p.on('pageerror',e=>errors.push(e.message));
-   await ctx.route('https://unpkg.com/**',r=>r.fulfill({body:'',contentType:'text/javascript'}));
+   await ctx.route(/unpkg\.com|\/vendor\//,r=>r.fulfill({body:'',contentType:'text/javascript'}));
    const url='http://127.0.0.1:'+server.address().port;
    const old=await replay(p,url+'/baseline'),current=await replay(p,url+'/');
    console.log(JSON.stringify({old,current},null,2));

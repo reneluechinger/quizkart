@@ -5,8 +5,8 @@ const scope=vm.createContext({TextEncoder,TextDecoder},{codeGeneration:{strings:
 for(const f of ['quizkart-dirt-stadium.js','quizkart-n64-data.js','quizkart-n64-branches-data.js','quizkart-branch-routes.js','quizkart-n64.js','quizkart-wall-contact.js','quizkart-netlite.js'])
  new vm.Script(fs.readFileSync(path.join(root,f),'utf8')).runInContext(scope);
 const game=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('class _0x257d87'))[1];
-const expose='globalThis.qa={defs:_0x2e5f59,select:_0xf6043d,live:()=>_0x1fe3a6,project:_0x11c7de,engine:()=>new _0x257d87()};}()));';
-new vm.Script(game.slice(0,game.indexOf('const _0x1c5d68='))+expose+game.slice(game.indexOf('function a0_0x5d4e('))).runInContext(scope);
+const expose='globalThis.qa={defs:_0x2e5f59,select:_0xf6043d,live:()=>_0x1fe3a6,project:_0x11c7de,engine:()=>new _0x257d87()};}());';
+new vm.Script(game.slice(0,game.indexOf('const _0x1c5d68='))+expose).runInContext(scope);
 const {qa}=scope;
 function launch(i,sign,lat=75,hop=0){
  const sent=[],e=qa.engine(),{pid}=e.addPlayer('Test','unique',m=>sent.push(m));
@@ -52,6 +52,6 @@ test('the same outward driving input still hits rails on other tracks',()=>{
   const {e,k}=launch(id,sign);
   for(let i=0;i<22;i++)e.tick(1/60);
   a.equal(k.state,'race');a.ok(!k.qkEdgeFall);
-  a.ok(qa.project(k.x,k.y,k.lastIdx).d<122,'inside guarded lane '+id);
+  a.ok(qa.project(k.x,k.y,k.lastIdx).d<qa.live().width/2+20,'inside guarded lane '+id);
  }
 });

@@ -1,0 +1,26 @@
+/* Layout fixes on top of Neon Cup: nothing in the race view may cover anything else. */
+#qkInvite { display:grid; grid-template-columns:112px 1fr; gap:12px; align-items:center; margin-top:10px; }
+#qkInvite[hidden], #qkInviteBig[hidden] { display:none; }
+#qkInviteQr { padding:0; border:0; background:none; box-shadow:none; cursor:zoom-in; line-height:0; border-radius:10px; overflow:hidden; }
+#qkInviteQr svg { width:112px; height:112px; display:block; }
+#qkInvite .qk-invite-side { display:grid; gap:7px; font-size:13px; line-height:1.35; }
+#qkInviteBig { position:fixed; inset:0; z-index:30; display:grid; place-content:center; justify-items:center; gap:min(2.4vh,18px); background:#0a1220f7; color:#f5fbff; cursor:zoom-out; padding:16px; text-align:center; }
+#qkInviteBigQr svg { width:min(62vh,78vw); height:auto; display:block; border-radius:18px; }
+#qkInviteBigCode { font-size:min(13vh,18vw); font-weight:900; letter-spacing:.14em; margin-right:-.14em; line-height:1; color:#a0f3ff; }
+#qkInviteBigUrl { font-size:clamp(15px,2.7vh,26px); font-weight:700; }
+.qk-hint-touch { display:none; }
+body.touch .qk-hint-touch { display:inline; }
+body.touch .qk-hint-keys { display:none; }
+/* Touch: buttons, then frame rate, then top 3 */
+body.touch #qkTop3 { top:140px; }
+@media (max-width:530px) {
+  body.touch #qkTop3 { top:138px; }
+}
+#toast { max-width:calc(100% - 24px); }
+@media (max-width:900px) {
+  #toast { font-size:16px; padding:6px 12px; white-space:normal; text-align:center; line-height:1.25; width:max-content; }
+  .qk-apex #touchCtl #tBrake { font-size:11px; }
+}
+@media (max-height:560px) {
+  #overlay .reslist { max-height:30vh; }
+}
