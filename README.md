@@ -16,6 +16,17 @@ python3 -m http.server 8080 --bind 127.0.0.1
 ## Neon Cup: Grafik überarbeitet von Mini Nonen
 Die Grafikmodernisierung ist separat vom Netzcode. [Handoff mit Grenzen, Tests und iPad-Hinweisen](HANDOFF-NEON-CUP.md). Mit `?qklook=classic` kannst du jederzeit die bisherige Darstellung vergleichen, ohne NetLite abzuschalten.
 
+## Quellcode ändern
+Der lesbare Spielkern liegt in [`src/quizkart-core.js`](src/quizkart-core.js). Das Skript in `index.html` ist nur die komprimierte Fassung davon und wird nicht von Hand geändert.
+
+```sh
+npm install --no-save terser
+node src/build.cjs          # baut index.html neu
+node src/build.cjs --check  # prüft, ob index.html zum Quellcode passt
+```
+
+Der Code wird seit dem 22. Dezember 2026 nicht mehr verschleiert. Viele Variablen tragen noch Namen wie `_0x348df1` aus der früheren Fassung, sie können nach und nach sprechende Namen bekommen. Tests und Rennserver greifen auf einige davon zu.
+
 ## Üben nach Thema
 Öffne [Quiz Kart](https://reneluechinger.github.io/quizkart/) und wähle ein Set im Trainingsbereich. Zum Beispiel: [Hebel üben](https://reneluechinger.github.io/quizkart/?set=mechanik-hebel). Hinweise zur Pflege stehen im [Quizbank-Handoff](HANDOFF-QUIZBANK.md).
 

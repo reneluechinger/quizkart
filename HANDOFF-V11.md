@@ -15,3 +15,6 @@ Fahrphysik, Strecken, Fragen, Punkte, Netzprotokoll und Gamemaster-Code.
 
 ## Tests
 Die Einstiegspunkte der Tests sind an den komprimierten Kern angepasst. Drei veraltete Erwartungen sind nachgeführt: Rampe DK's Jungle Parkway, breitere Fahrbahn, Landung nach der Ziellinie. Echte iPads und das Schul-WLAN wurden nicht geprüft.
+
+## Weiterarbeiten (Nachtrag 22. Dezember 2026)
+Keine Verschleierung mehr. Änderungen am Spielkern in `src/quizkart-core.js` machen, dann `node src/build.cjs` ausführen. Beides zusammen committen. Die Rennmelodie bleibt.
