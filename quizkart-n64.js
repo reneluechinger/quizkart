@@ -854,7 +854,7 @@
         Math.min(px,pz,4000-px,2250-pz)*unit-0.35);
       // Leave a margin around the rail; scale uniformly so tipped parts cannot intrude.
       if(available<=.36)return;
-      root.userData.landmarks++;
+      root.userData.landmarks++;(root.userData.sites||(root.userData.sites=[])).push([px*1.1,pz*1.1,Math.min(propScale,available/(1.10*radius))*radius/scale]);
       const footprint=Math.min(propScale,available/(1.10*radius)), tall=footprint;
       for(const [shape,col,x,y,z,w,h,d,ry=0,rz=0,rx=0] of parts){
         if(!pieces.has(shape))pieces.set(shape,[]);

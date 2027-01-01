@@ -5951,6 +5951,17 @@
         if (_0x1fe3a6.qkInteractions) {
           globalThis.QuizKartTrackInteractions.draw3D(THREE, _0x2666bf, _0x2071c5, _0x1fe3a6.qkInteractions);
         }
+        try {
+          // Reine Optik: ein Fehler hier darf das Rennen nie anhalten.
+          globalThis.QuizKartTrackside?.draw(THREE, _0x2666bf, _0x3f726b.id, _0x2071c5, _0x1fe3a6, _0x13f1a1, {
+            sites: _0x2666bf.getObjectByName("QK N64 scenery")?.userData.sites,
+            waters: _0x300f05,
+            railway: _0x1fe3a6.train && globalThis.QuizKartKalimariTrain.rails,
+            quality: _0x3ae72b
+          });
+        } catch (err) {
+          console.warn("Quiz Kart: Pistenrand-Details nicht verfügbar.", err);
+        }
       } else if (_0x3f726b.id === "dirt-stadium") {
         globalThis.QuizKartDirtStadium.scenery(THREE, _0x2666bf, _0x2071c5);
       } else if (_0x3f726b.id === "candy") {
@@ -8249,6 +8260,7 @@
       _0x2274aa(_0x253b58);
       _0x2666bf.userData.qkKalimariTrain?.(qkTrainFrame);
       _0x2666bf.userData.qkTrackInteractions?.(qkTrainFrame);
+      _0x2666bf.userData.qkTrackside?.(performance.now() / 1000, _0x3ae72b);
       _0x54ffe7.render(_0x2666bf, _0x3a6f2c);
       _0x12bc72++;
       if (_0x43efea < _0x1b961a) {

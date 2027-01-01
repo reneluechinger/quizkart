@@ -117,7 +117,7 @@ const serve=http.createServer((req,res)=>{
   await g.locator('#inCode').fill((await h.locator('#pCode').textContent()).trim());
   await g.locator('#inName').fill('Trainfahrer');await g.locator('#btnJoin').click();
   await h.waitForFunction(()=>document.querySelector('#pPlayers').textContent.includes('Trainfahrer'));
-  await h.locator('#sTrack').selectOption('9');await h.locator('#sGfx').selectOption('1');await h.locator('#btnStart').click();
+  await h.bringToFront();await h.locator('#sTrack').selectOption('9');await h.locator('#sGfx').selectOption('1');await h.locator('#btnStart').click();
   await g.waitForFunction(()=>netProbe.receive.some(({d})=>d instanceof ArrayBuffer&&QuizKartNetLite.unpack(d)?.tr===9&&QuizKartNetLite.unpack(d)?.ph==='race'));
   await g.bringToFront();
   const mode=g.locator('#modeBtn');
