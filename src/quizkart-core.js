@@ -6009,6 +6009,22 @@
       _0x1252ac();
       _0x2909f3.clear();
       _0x2e4c4d = _0x1ed971.snow ? 16777215 : _0x1ed971.night ? 8028797 : _0x3f726b.id === "candy" ? 16765158 : _0x3f726b.id === "vulkan" ? 11901562 : 14207400;
+      try {
+        // Abendlicht nur für Koopa Troopa Beach, reine Optik.
+        globalThis.QuizKartSunset?.dress(THREE, _0x2666bf, _0x3f726b.id, {
+          renderer: _0x54ffe7,
+          keep: [...Object.values(_0x1098e5), _0x1cc323, _0x55c345, _0x26f954, _0xf8430d],
+          skip: [_0x41ab2e],
+          rebuild() {
+            if (_0x54ffe7) {
+              _0xc90fe4();
+              _0x21ec1f();
+            }
+          }
+        });
+      } catch (err) {
+        console.warn("Quiz Kart: Abendlicht nicht verfügbar.", err);
+      }
       _0x4dd8cd();
     }
     function _0x24cb1d(_0x1a96b0, _0x16cc0f) {
@@ -7311,7 +7327,7 @@
       }));
       _0x3ea81e.visible = false;
       _0x2666bf.add(_0x4c72a4, _0x7bee57, _0x1e980c, _0x3ea81e);
-      return {
+      const qkLook = {
         g: _0x4c72a4,
         inner: _0x2772e3,
         flame: _0x10f417,
@@ -7332,8 +7348,15 @@
         ultra: _0x4f6ee2,
         blob: _0x32f7c1,
         wings: _0x22da4e,
-        qkGarageKart: qkGarageKart
+        qkGarageKart: qkGarageKart,
+        hull: _0x35dcac.kOut
       };
+      try {
+        globalThis.QuizKartSunset?.kart(THREE, _0x2666bf, qkLook);
+      } catch (err) {
+        console.warn("Quiz Kart: Kartlack bleibt wie bisher.", err);
+      }
+      return qkLook;
     }
     function _0x3f412c(_0x3b1c79, _0x5e84e7) {
       const _0x3a4ed0 = [..._0x3b1c79.karts.entries()].map(([_0x28eadf, _0x4e9aa3]) => _0x28eadf + _0x4e9aa3.name + _0x4e9aa3.color).join("|") + "#" + _0x5e84e7 + "#" + (_0x5e84e7 ? globalThis.QuizKartGarage?.activeKey() || "" : "");
@@ -8261,6 +8284,7 @@
       _0x2666bf.userData.qkKalimariTrain?.(qkTrainFrame);
       _0x2666bf.userData.qkTrackInteractions?.(qkTrainFrame);
       _0x2666bf.userData.qkTrackside?.(performance.now() / 1000, _0x3ae72b);
+      _0x2666bf.userData.qkSunset?.(performance.now() / 1000, _0x3ae72b, _0x3a6f2c);
       _0x54ffe7.render(_0x2666bf, _0x3a6f2c);
       _0x12bc72++;
       if (_0x43efea < _0x1b961a) {
