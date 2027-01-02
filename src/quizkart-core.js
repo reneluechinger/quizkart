@@ -6010,7 +6010,7 @@
       _0x2909f3.clear();
       _0x2e4c4d = _0x1ed971.snow ? 16777215 : _0x1ed971.night ? 8028797 : _0x3f726b.id === "candy" ? 16765158 : _0x3f726b.id === "vulkan" ? 11901562 : 14207400;
       try {
-        // Abendlicht nur für Koopa Troopa Beach, reine Optik.
+        // Lichtstimmung der Strecke, reine Optik.
         globalThis.QuizKartSunset?.dress(THREE, _0x2666bf, _0x3f726b.id, {
           renderer: _0x54ffe7,
           keep: [...Object.values(_0x1098e5), _0x1cc323, _0x55c345, _0x26f954, _0xf8430d],
@@ -6023,7 +6023,7 @@
           }
         });
       } catch (err) {
-        console.warn("Quiz Kart: Abendlicht nicht verfügbar.", err);
+        console.warn("Quiz Kart: Lichtstimmung nicht verfügbar.", err);
       }
       _0x4dd8cd();
     }
